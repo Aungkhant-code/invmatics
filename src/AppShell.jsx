@@ -158,7 +158,7 @@ export default function AppShell() {
         onSignOut={() => { clearCache(); signOut({ redirectUrl: '/' }); }}
       />
       <div className="im-main">
-        <Topbar page={page} onMenu={() => setNavOpen(true)} />
+        <Topbar page={page} onMenu={() => setNavOpen(true)} bill={bill} onBilling={role === 'admin' ? () => setPage('billing') : null} />
         <main className="im-content">
           {roleError && role === null && (
             <div className="im-error" style={{ marginBottom: 12 }}>

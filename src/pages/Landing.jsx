@@ -60,7 +60,7 @@ const FEATURES = [
   {
     icon: 'dashboard',
     title: 'Dashboard & Reports',
-    desc: 'Financial summary, revenue trend, top products and customers, and revenue by category.',
+    desc: 'Financial summary, revenue trend, and top products and customers.',
   },
   {
     icon: 'staff',
@@ -559,7 +559,7 @@ function Pricing() {
                   ))}
                 </ul>
                 <a
-                  href="/sign-up"
+                  href={`/sign-up?plan=${plan.name.toLowerCase()}`}
                   className={`lp-pricing-cta${plan.featured ? ' primary' : ' outline'}`}
                 >
                   Start free trial

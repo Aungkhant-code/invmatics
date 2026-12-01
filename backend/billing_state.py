@@ -2,7 +2,7 @@
 Invmatics Systems — plan limits and paywall state (no Stripe calls in here).
 
 An organisation is in one of these states:
-    trial     no subscription yet, inside the 14-day trial   -> Growth features, not locked
+    trial     no subscription yet, inside the 14-day trial   -> the plan picked at sign-up, not locked
     active    subscribed (Stripe active / trialing / past_due) -> its plan, not locked
     locked    trial over with no subscription, or subscription cancelled/unpaid
               -> READ-ONLY: everything stays visible and exportable, writes are refused (402)
@@ -33,7 +33,7 @@ PLAN_LABEL = {"starter": "Starter", "growth": "Growth", "business": "Business"}
 GROWTH_ONLY = (
     "/delivery-orders", "/delivery-confirmations",
     "/analytics/revenue-trend", "/analytics/top-products", "/analytics/top-customers",
-    "/analytics/revenue-by-category", "/analytics/financial-summary",
+    "/analytics/financial-summary",
 )
 # Still allowed when locked (so people can pay, sign in, and ask for help)
 LOCK_EXEMPT = ("/billing", "/auth", "/support")
@@ -93,7 +93,7 @@ def get_billing(org_id: str, fresh: bool = False) -> dict:
         if trial_end is None:
             state, effective = "trial", "growth"          # legacy org: not locked
         elif now < trial_end:
-            state, effective = "trial", "growth"
+            state, effective = "trial", plan
             trial_days_left = max(0, (trial_end - now).days + (1 if (trial_end - now).seconds else 0))
         else:
             state, locked, effective = "locked", True, plan
@@ -102,6 +102,7 @@ def get_billing(org_id: str, fresh: bool = False) -> dict:
         "state": state, "locked": locked, "plan": plan, "effective_plan": effective,
         "subscription_status": sstatus or None, "past_due": sstatus == "past_due",
         "trial_ends_at": row.get("trial_ends_at"), "trial_days_left": trial_days_left,
+        "trial_days_total": 14,
         "current_period_end": row.get("current_period_end"),
         "interval": row.get("billing_interval"),
         "has_customer": bool(row.get("stripe_customer_id")),

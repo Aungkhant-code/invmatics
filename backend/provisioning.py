@@ -41,6 +41,9 @@ _synced: set = set()
 
 # ── Clerk helpers ──────────────────────────────────────────────────
 
+TRIAL_PLANS = ("starter", "growth", "business")
+
+
 def _clerk_headers() -> dict:
     return {
         "Authorization": f"Bearer {CLERK_SECRET_KEY}",
@@ -302,6 +305,11 @@ def provision_user(
         print(f"Note: couldn't read the Clerk organization for {clerk_user_id}: {e}")
     org_name = org_name or f"{full_name}{PLACEHOLDER_SUFFIX}"
 
+    # 3b. Plan picked at sign-up (pricing page / sign-up form). Users can set their own
+    # unsafe_metadata, so only known plan names are accepted; the trial runs on that plan.
+    chosen = str((unsafe_metadata or {}).get("plan") or "").strip().lower()
+    trial_plan = chosen if chosen in TRIAL_PLANS else "growth"
+
     # 4. Create the organisation (DB triggers seed settings + number sequences).
     base = _slugify(org_name) or "org"
     last_err: Optional[Exception] = None
@@ -316,7 +324,7 @@ def provision_user(
                 "currency": "USD",
                 "timezone": "Asia/Bangkok",
                 "country":  "TH",
-                "plan":     "starter",
+                "plan":     trial_plan,
             }).execute().data
             if not rows:
                 raise RuntimeError("Failed to create organisation")

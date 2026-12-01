@@ -42,3 +42,11 @@
   color: #fff;
   letter-spacing: 0.04em;
 }
+
+.im-trial-badge {
+  font: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid rgba(5, 150, 105, 0.35); background: rgba(5, 150, 105, 0.1); color: var(--green);
+  white-space: nowrap;
+}
+button.im-trial-badge { cursor: pointer; }
+.im-trial-badge.soon { border-color: #F59E0B; background: rgba(245, 158, 11, 0.12); color: #B45309; }

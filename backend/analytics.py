@@ -117,7 +117,7 @@ _BOOKED_SELECT = (
     "order_date, customer_id, customers(id, name), "
     "invoices(total_amount, amount_paid, status), "
     "sales_order_items(product_id, qty_ordered, line_total, "
-    "products(id, name, sku, cost_price, currency, categories(name)))"
+    "products(id, name, sku, cost_price, currency))"
 )
 
 
@@ -427,48 +427,6 @@ async def top_customers(
 
     stats.sort(key=lambda x: x["total_spend"], reverse=True)
     return {"customers": stats[:limit], "period": period}
-
-
-# ================================================================
-# REVENUE BY CATEGORY
-# ================================================================
-
-@router.get("/analytics/revenue-by-category")
-async def revenue_by_category(
-    period: str  = "this_month",
-    user:   dict = Depends(require_auth),
-    client       = Depends(get_client),
-):
-    """Revenue breakdown by product category. Powers the donut chart."""
-    start, end = _period_dates(period)
-
-    category_revenue: dict = {}
-    total = 0
-
-    for o in _booked_orders(client, start, end):
-        fx = _fx(o)
-        for it in (o.get("sales_order_items") or []):
-            product  = it.get("products") or {}
-            category = (product.get("categories") or {}).get("name", "Uncategorised")
-            revenue  = float(it.get("line_total") or 0) * fx
-
-            category_revenue[category] = category_revenue.get(category, 0) + revenue
-            total += revenue
-
-    result = [
-        {
-            "category": cat,
-            "revenue":  round(rev, 2),
-            "share_pct":round((rev / total * 100) if total > 0 else 0, 1),
-        }
-        for cat, rev in sorted(category_revenue.items(), key=lambda x: x[1], reverse=True)
-    ]
-
-    return {
-        "categories":    result,
-        "total_revenue": round(total, 2),
-        "period":        period,
-    }
 
 
 # ================================================================

@@ -123,56 +123,6 @@ const STOCK_VALUE_TREND = [
   { label: 'Jun', value: 2840000 },
 ];
 
-const CATEGORY_BREAKDOWN = [
-  { name: 'Cables',   value: 58, color: '#059669' },
-  { name: 'Conduits', value: 20, color: '#2563EB' },
-  { name: 'Drainage', value: 14, color: '#D97706' },
-  { name: 'Fittings', value: 8,  color: '#7C3AED' },
-];
-
-// ── Donut chart ────────────────────────────────────────────────────
-function DonutChart({ data }) {
-  const slices = data.map((d, i) => ({
-    ...d,
-    start: data.slice(0, i).reduce((s, x) => s + x.value, 0),
-  }));
-
-  function slice(start, value, color) {
-    const r = 15.9;
-    const circ = 2 * Math.PI * r;
-    const offset = circ - (value / 100) * circ;
-    const rotate = (start / 100) * 360 - 90;
-    return (
-      <circle
-        key={color}
-        cx="18" cy="18" r={r}
-        fill="none"
-        stroke={color}
-        strokeWidth="5"
-        strokeDasharray={`${circ} ${circ}`}
-        strokeDashoffset={offset}
-        style={{ transform: `rotate(${rotate}deg)`, transformOrigin: '18px 18px' }}
-      />
-    );
-  }
-
-  return (
-    <div className="rpt-donut-wrap">
-      <svg viewBox="0 0 36 36" className="rpt-donut-svg">
-        {slices.map(d => slice(d.start, d.value, d.color))}
-      </svg>
-      <div className="rpt-donut-legend">
-        {data.map(d => (
-          <div key={d.name} className="rpt-donut-item">
-            <span className="rpt-donut-dot" style={{ background: d.color }} />
-            <span className="rpt-donut-name">{d.name}</span>
-            <span className="rpt-donut-pct">{d.value}%</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 // ── Main component ─────────────────────────────────────────────────
 export default function Reports() {
@@ -356,13 +306,6 @@ export default function Reports() {
           })}
         </div>
 
-        {/* Category breakdown */}
-        <div className="rpt-panel rpt-panel-narrow">
-          <div className="rpt-panel-header">
-            <div className="rpt-panel-title">Revenue by category</div>
-          </div>
-          <DonutChart data={CATEGORY_BREAKDOWN} />
-        </div>
 
       </div>
 

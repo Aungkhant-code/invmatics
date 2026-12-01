@@ -50,7 +50,7 @@ export default function Billing() {
 
   const status = !b ? null
     : b.locked ? { tone: 'red', text: b.has_subscription ? 'Subscription ended. Invmatics is read-only.' : 'Trial ended. Invmatics is read-only.' }
-    : b.state === 'trial' ? { tone: 'amber', text: b.trial_days_left != null ? `Free trial: ${b.trial_days_left} day${b.trial_days_left === 1 ? '' : 's'} left (Growth features)` : 'Free trial' }
+    : b.state === 'trial' ? { tone: 'amber', text: b.trial_days_left != null ? `Free trial: ${b.trial_days_left} day${b.trial_days_left === 1 ? '' : 's'} left (${b.plan_label} plan)` : `Free trial (${b.plan_label} plan)` }
     : b.past_due ? { tone: 'amber', text: 'Payment failed. Update your card to avoid losing access.' }
     : { tone: 'green', text: `${b.plan_label} plan, active` };
 
@@ -77,6 +77,29 @@ export default function Billing() {
 
       {b && (
         <>
+          {b.state === 'trial' && b.trial_days_left != null && (() => {
+            const total = b.trial_days_total || 14;
+            const left  = Math.min(b.trial_days_left, total);
+            const pct   = Math.max(0, Math.min(100, (left / total) * 100));
+            const soon  = left <= 3;
+            return (
+              <div className="im-panel" style={{ padding: 20, marginBottom: 16, display: 'flex', gap: 22, alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ minWidth: 110 }}>
+                  <div style={{ fontSize: 40, fontWeight: 800, lineHeight: 1, color: soon ? '#B45309' : 'var(--green)' }}>{left}</div>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>{left === 1 ? 'day' : 'days'} left in your trial</div>
+                </div>
+                <div style={{ flex: 1, minWidth: 220 }}>
+                  <div style={{ height: 8, borderRadius: 4, background: 'var(--border)', overflow: 'hidden' }}>
+                    <div style={{ width: `${pct}%`, height: '100%', borderRadius: 4, background: soon ? '#D97706' : 'var(--green)' }} />
+                  </div>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 8 }}>
+                    You're trying the {b.plan_label} plan. Your trial ends {day(b.trial_ends_at)}, after which Invmatics becomes read-only until you choose a plan. No card needed until then.
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           <div className="im-panel" style={{ padding: 18, marginBottom: 16 }}>
             <div style={{ fontWeight: 700, marginBottom: 4 }}>{status.text}</div>
             <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
@@ -102,7 +125,12 @@ export default function Billing() {
               const canBuy = !b.has_subscription || b.locked;
               return (
                 <div key={p.key} className="im-panel" style={{ padding: 18, border: p.featured ? '2px solid var(--green)' : undefined }}>
-                  <div style={{ fontWeight: 700, fontSize: 16 }}>{p.name}{p.featured ? ' · Most popular' : ''}</div>
+                  <div style={{ fontWeight: 700, fontSize: 16 }}>
+                    {p.name}{p.featured ? ' · Most popular' : ''}
+                    {b.state === 'trial' && !b.locked && b.plan === p.key && (
+                      <span className="im-status-badge warn" style={{ marginLeft: 8 }}>Your trial plan</span>
+                    )}
+                  </div>
                   <div style={{ fontSize: 28, fontWeight: 800, margin: '6px 0 2px' }}>
                     {usd(price)}<span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-muted)' }}>/{annual ? 'year' : 'month'}</span>
                   </div>

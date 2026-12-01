@@ -19,7 +19,6 @@ const REPORTS = [
   { key: 'revenue',    label: 'Revenue trend'     },
   { key: 'products',   label: 'Top products'      },
   { key: 'customers',  label: 'Top customers'     },
-  { key: 'categories', label: 'Revenue by category'},
 ];
 
 export default function Analytics() {
@@ -43,9 +42,7 @@ export default function Analytics() {
           ? api.get(`/analytics/revenue-trend?period=${period}`)
           : report === 'products'
           ? api.get(`/analytics/top-products?period=${period}`)
-          : report === 'customers'
-          ? api.get(`/analytics/top-customers?period=${period}`)
-          : api.get(`/analytics/revenue-by-category?period=${period}`),
+          : api.get(`/analytics/top-customers?period=${period}`),
       ]);
       setSummary(sum);
       setData(reportData);
@@ -80,9 +77,6 @@ export default function Analytics() {
     } else if (report === 'customers' && data?.customers) {
       out.push(['Customer', 'Orders', 'Total spend', 'Avg order value']);
       data.customers.forEach(r => out.push([r.name, r.order_count, r.total_spend, r.avg_order_value]));
-    } else if (report === 'categories' && data?.categories) {
-      out.push(['Category', 'Revenue', 'Share %']);
-      data.categories.forEach(r => out.push([r.category, r.revenue, r.share_pct]));
     }
     downloadCsv(`report-${report}-${period}-${stamp()}`, out);
   };
@@ -181,30 +175,6 @@ export default function Analytics() {
                 <td className="num">{row.order_count}</td>
                 <td className="num" style={{ fontWeight: 700 }}>{fmt(row.total_spend)}</td>
                 <td className="num">{fmt(row.avg_order_value)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      );
-    }
-
-    if (report === 'categories' && data.categories) {
-      return (
-        <table className="im-table">
-          <thead><tr><th>Category</th><th className="num">Revenue</th><th className="num">Share</th></tr></thead>
-          <tbody>
-            {data.categories.map(row => (
-              <tr key={row.category}>
-                <td>{row.category}</td>
-                <td className="num">{fmt(row.revenue)}</td>
-                <td className="num">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'flex-end' }}>
-                    <div style={{ width: 80, height: 6, background: 'var(--border)', borderRadius: 3, overflow: 'hidden' }}>
-                      <div style={{ width: `${row.share_pct}%`, height: '100%', background: 'var(--green)', borderRadius: 3 }} />
-                    </div>
-                    {row.share_pct}%
-                  </div>
-                </td>
               </tr>
             ))}
           </tbody>

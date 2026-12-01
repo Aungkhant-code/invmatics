@@ -3,7 +3,7 @@ import { UserButton, useUser } from '@clerk/react';
 import { useApi } from '../lib/api';
 import { NAV } from './nav';
 
-export default function Topbar({ page, onMenu }) {
+export default function Topbar({ page, onMenu, bill, onBilling }) {
   const label = NAV.flatMap(n => n.children ? [n, ...n.children] : [n])
     .find(n => n.key === page)?.label || (page === 'help' ? 'Help & Support' : 'Dashboard');
   const { user } = useUser();
@@ -31,6 +31,14 @@ export default function Topbar({ page, onMenu }) {
         <h1 className="im-page-title">{label}</h1>
       </div>
       <div className="im-topbar-right">
+        {bill?.state === 'trial' && bill.trial_days_left != null && (() => {
+          const n = bill.trial_days_left;
+          const cls = `im-trial-badge${n <= 7 ? ' soon' : ''}`;
+          const text = `Trial: ${n} day${n === 1 ? '' : 's'} left`;
+          return onBilling
+            ? <button className={cls} onClick={onBilling} title="View plans">{text}</button>
+            : <span className={cls}>{text}</span>;
+        })()}
         <span className="im-topbar-org">
           {orgName || user?.organizationMemberships?.[0]?.organization?.name || user?.fullName || ''}
         </span>
