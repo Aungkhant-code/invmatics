@@ -159,7 +159,7 @@ export default function LowStock() {
                           {p.suppliers && <div className="im-td-sub">{p.suppliers.lead_days}d lead · est. {p.est_arrival}</div>}
                         </td>
                         <td className="num">
-                          <input type="number" min="1" style={{ width: 70, textAlign: 'right' }}
+                          <input className="im-qty" type="number" min="1" inputMode="numeric" aria-label={`Order quantity for ${p.name}`}
                             value={qtys[p.id] ?? p.reorder_qty}
                             onChange={e => setQtys(q => ({ ...q, [p.id]: e.target.value }))} />
                         </td>
