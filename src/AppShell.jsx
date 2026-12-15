@@ -26,6 +26,9 @@ import Delivery from './pages/Delivery';
 import Help from './pages/Help';
 import Billing from './pages/Billing';
 import Settings from './pages/Settings';
+import QuotationCreate from './pages/QuotationCreate';
+import QuotationList from './pages/QuotationList';
+import QuotationTerms from './pages/QuotationTerms';
 
 function Placeholder({ page }) {
   return (
@@ -68,6 +71,9 @@ const PAGES = {
   help:      Help,
   billing:   Billing,
   settings:  Settings,
+  'quote-new':   QuotationCreate,
+  quotes:        QuotationList,
+  'quote-terms': QuotationTerms,
 };
 
 export default function AppShell() {
@@ -179,7 +185,7 @@ export default function AppShell() {
                 : <span>Ask an admin to choose a plan.</span>}
             </div>
           )}
-          <MoneyProvider><PageComponent /></MoneyProvider>
+          <MoneyProvider><PageComponent onNavigate={setPage} role={role} /></MoneyProvider>
         </main>
       </div>
     </div>

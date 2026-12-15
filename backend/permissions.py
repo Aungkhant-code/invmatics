@@ -43,6 +43,7 @@ RULES = [
     ("/suppliers",                ALL,                          STOCK_SIDE),
     ("/customers",                ALL,                          SALES_SIDE),
     ("/quotations",               ALL,                          SALES_SIDE),
+    ("/quotation-terms",          SALES_SIDE,                   MGMT),
 
     ("/orders/sales",             ALL,                          SALES_SIDE),
     ("/orders/sales/{}/dispatch", ALL,                          STOCK_SIDE),

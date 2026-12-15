@@ -18,6 +18,13 @@ export const NAV = [
       { label: 'Purchase Orders', key: 'purchase', roles: [...MGMT, 'warehouse', 'finance'] },
     ]
   },
+  { label: 'Quotations', icon: 'invoices',  key: 'quotations', roles: [...MGMT, 'sales'],
+    children: [
+      { label: 'Create quotation',    key: 'quote-new',   roles: [...MGMT, 'sales'] },
+      { label: 'All quotations',      key: 'quotes',      roles: [...MGMT, 'sales'] },
+      { label: 'Terms & conditions',  key: 'quote-terms', roles: MGMT },
+    ]
+  },
   { label: 'Delivery',   icon: 'orders',    key: 'delivery',  roles: ALL },
   { label: 'Invoices',   icon: 'invoices',  key: 'invoices',  roles: [...MGMT, 'sales', 'finance'] },
   { label: 'Customers',  icon: 'customers', key: 'customers', roles: [...MGMT, 'sales'] },

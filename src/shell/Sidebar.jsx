@@ -5,7 +5,7 @@ import LogoGlyph from '../components/shared/Logo';
 
 export default function Sidebar({ active, onNavigate, role, open, onClose, theme, onToggleTheme }) {
   const nav = navFor(role);
-  const [expanded, setExpanded] = useState({ inventory: true, orders: false });
+  const [expanded, setExpanded] = useState({ inventory: true, orders: false, quotations: true });
 
   function toggle(key) {
     setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
