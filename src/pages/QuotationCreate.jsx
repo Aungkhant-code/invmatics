@@ -25,6 +25,7 @@ export default function QuotationCreate({ onNavigate, role }) {
   const [terms,     setTerms]     = useState([]);
   const [members,   setMembers]   = useState([]);
   const [me,        setMe]        = useState('');
+  const [sigEdit,   setSigEdit]   = useState({});   // unsaved name/role edits, by team member id
   const [tax,       setTax]       = useState({ label: 'VAT', rate: 7 });
   const [f,         setF]         = useState(blankForm);
   const [rec,       setRec]       = useState(null);     // the saved quotation, once it exists
@@ -127,6 +128,13 @@ export default function QuotationCreate({ onNavigate, role }) {
   const totals = calcTotals(f.lines.filter(l => l.product_id), pct, f.vat, tax.rate);
   const signerId = f.signer_id || me;
   const signer = members.find(m => m.id === signerId) || null;
+  const saved = { name: signer?.sign_name || '', useTitle: !!signer?.sign_title, title: signer?.sign_title || signer?.role || '' };
+  const sig = (signerId && sigEdit[signerId]) || saved;
+  const sigDirty = !!(signerId && sigEdit[signerId]);
+  const canEditSig = !locked && !!signer && (role !== 'sales' || signerId === me);
+  const setSig = (patch) => setSigEdit(e => ({ ...e, [signerId]: { ...sig, ...patch } }));
+  const shownName  = locked ? (rec?.signer_name || '') : (sig.name.trim() || signer?.name || '');
+  const shownTitle = locked ? (rec?.signer_role || '') : (sig.useTitle ? sig.title.trim() : '');
   const author = rec ? { name: rec.author_name } : members.find(m => m.id === me) || null;
   const customer = customers.find(c => c.id === f.customer_id) || null;
 
@@ -140,7 +148,7 @@ export default function QuotationCreate({ onNavigate, role }) {
       remark: l.remark, show_stock: l.show_stock,
     })),
     discountPct: pct, vat: f.vat, taxRate: tax.rate, taxLabel: tax.label, notes: f.notes,
-    signerName: signer?.name || '', signerRole: signer?.role || '', authorName: author?.name || '',
+    signerName: shownName, signerRole: shownTitle, authorName: author?.name || '',
     terms: rec?.terms || terms,
     stamp: !rec || rec.status === 'draft' ? 'DRAFT' : rec.status === 'invoiced' ? 'INVOICED' : 'FINALIZED',
   };
@@ -175,7 +183,24 @@ export default function QuotationCreate({ onNavigate, role }) {
     })),
   });
 
+  // how the signer's name shows on documents: saved on their profile and used until they change it
+  const persistSig = async () => {
+    const m = await api.put(`/quotations/signers/${signerId}`, {
+      sign_name: sig.name.trim() || null,
+      sign_title: sig.useTitle ? (sig.title.trim() || null) : null,
+    });
+    setMembers(ms => ms.map(x => (x.id === m.id ? m : x)));
+    setSigEdit(e => { const n = { ...e }; delete n[m.id]; return n; });
+    return m;
+  };
+
+  const saveSig = () => run(async () => {
+    const m = await persistSig();
+    setNotice(`Saved. ${m.sign_name || m.name} now appears on every quotation and invoice ${m.name} signs, until you change it.`);
+  });
+
   const save = async () => {
+    if (sigDirty && canEditSig) await persistSig();
     const saved = rec ? await api.put(`/quotations/${rec.id}`, payload()) : await api.post('/quotations', payload());
     return reload(saved.id);
   };
@@ -296,6 +321,33 @@ export default function QuotationCreate({ onNavigate, role }) {
                 </select>
               </div>
             </div>
+            {signer && !locked && (
+              <div className="qt-sig">
+                <div className="im-field">
+                  <label htmlFor="qt-signame">Name shown on quotations and invoices <span className="qt-opt">optional</span></label>
+                  <input id="qt-signame" value={sig.name} placeholder={signer.name} maxLength={80} disabled={!canEditSig}
+                    onChange={e => setSig({ name: e.target.value })} />
+                </div>
+                <label className="qt-chk">
+                  <input type="checkbox" checked={sig.useTitle} disabled={!canEditSig} onChange={e => setSig({ useTitle: e.target.checked })} />
+                  Add a role under the name
+                </label>
+                {sig.useTitle && (
+                  <div className="im-field">
+                    <input aria-label="Role shown under the name" value={sig.title} maxLength={60} placeholder="For example: Sales Manager"
+                      disabled={!canEditSig} onChange={e => setSig({ title: e.target.value })} />
+                  </div>
+                )}
+                <div className="qt-sig-row">
+                  <button className="im-btn-ghost" onClick={saveSig} disabled={busy || !sigDirty || !canEditSig}>Save for {signer.name}</button>
+                  <span className="qt-hint">
+                    {canEditSig
+                      ? 'Saved with the quotation too. It stays the same on every document they sign until it is changed here.'
+                      : "Only an admin or manager can change another person's name on documents."}
+                  </span>
+                </div>
+              </div>
+            )}
           </section>
 
           <section className="im-panel qt-card">

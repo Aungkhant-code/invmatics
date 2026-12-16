@@ -16,6 +16,7 @@ from auth import require_auth, get_client, db_user_id
 from models import InvoiceCreate, InvoiceUpdate, RecordPayment
 from pdf_service import generate_invoice_pdf
 from tax import org_tax
+from signature import people as sig_people
 
 router = APIRouter()
 
@@ -411,6 +412,12 @@ async def record_payment(
 # PDF GENERATION
 # ================================================================
 
+def _invoice_signer(inv: dict):
+    """Who issued the invoice, as they chose to show their name (None if unknown)."""
+    p = sig_people([inv.get("created_by")]).get(inv.get("created_by"))
+    return {"name": p["name"], "role": p["title"]} if p else None
+
+
 @router.get("/invoices/{invoice_id}/pdf")
 async def get_invoice_pdf(
     invoice_id: str,
@@ -444,6 +451,7 @@ async def get_invoice_pdf(
         "customer":         _build_customer_context(customer),
         "currency":         inv.get("currency") or org.get("currency", "$"),
         "tax_label":        org_tax(inv["org_id"])["label"],
+        "signer":           _invoice_signer(inv),
         "doc_number":       inv["invoice_number"],
         "invoice_date":     inv["invoice_date"],
         "due_date":         inv["due_date"],

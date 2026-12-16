@@ -19,6 +19,7 @@ from org_sync import ensure_org_name
 from auth import require_auth, get_client, db_user_id
 from pdf_service import generate_quotation_pdf
 from tax import org_tax
+from signature import people as _sig_people, role_label as _role_label
 
 router = APIRouter()
 
@@ -147,17 +148,9 @@ def _resolve(org_id: str, body: QBody) -> tuple[list, dict]:
     }
 
 
-def _role_label(role) -> str:
-    return (role or "").replace("_", " ").title()
-
-
 def _people(ids: list) -> dict:
-    """{user id: {name, role}} for the team members with these ids."""
-    ids = [str(i) for i in set(ids) if i]
-    if not ids:
-        return {}
-    rows = db_admin.table("users").select("id, full_name, email, role").in_("id", ids).execute().data or []
-    return {r["id"]: {"name": r.get("full_name") or r.get("email"), "role": _role_label(r.get("role"))} for r in rows}
+    """{user id: {full, name, role}} — `name` is how they sign, `role` only if they chose to show one."""
+    return {k: {"full": v["full"], "name": v["name"], "role": v["title"]} for k, v in _sig_people(ids).items()}
 
 
 def _check_signer(org_id: str, signer_id) -> str:
@@ -178,7 +171,9 @@ def _load(client, quotation_id) -> dict:
     q["quotation_items"] = sorted(q.get("quotation_items") or [], key=lambda i: i.get("created_at") or "")
     people = _people([q.get("author_id"), q.get("signer_id")])
     a, s = people.get(q.get("author_id"), {}), people.get(q.get("signer_id"), {})
-    q["author_name"], q["signer_name"], q["signer_role"] = a.get("name"), s.get("name"), s.get("role")
+    q["author_name"], q["signer_name"], q["signer_role"] = a.get("full"), s.get("name"), s.get("role")
+    if q["status"] != "draft" and q.get("signed_name"):   # frozen when it was finalized
+        q["signer_name"], q["signer_role"] = q["signed_name"], q.get("signed_title")
     return q
 
 
@@ -247,17 +242,42 @@ async def list_quotations(
     return {"quotations": rows, "count": len(rows)}
 
 
+def _member_row(r: dict) -> dict:
+    return {
+        "id": r["id"], "name": r.get("full_name") or r.get("email"), "role": _role_label(r.get("role")),
+        "sign_name": r.get("sign_name"), "sign_title": r.get("sign_title"),
+    }
+
+
 @router.get("/quotations/signers")
 async def list_signers(user: dict = Depends(require_auth)):
     """Active team members who can sign a quotation, plus the current user (the default signer)."""
     rows = (
-        db_admin.table("users").select("id, full_name, email, role")
+        db_admin.table("users").select("id, full_name, email, role, sign_name, sign_title")
         .eq("org_id", user["org_id"]).eq("is_active", True).order("full_name").execute().data
     ) or []
-    return {
-        "members": [{"id": r["id"], "name": r.get("full_name") or r.get("email"), "role": _role_label(r.get("role"))} for r in rows],
-        "me": db_user_id(user["clerk_user_id"]),
-    }
+    return {"members": [_member_row(r) for r in rows], "me": db_user_id(user["clerk_user_id"])}
+
+
+class SignerProfile(BaseModel):
+    sign_name:  Optional[str] = Field(default=None, max_length=80)
+    sign_title: Optional[str] = Field(default=None, max_length=60)
+
+
+@router.put("/quotations/signers/{user_id}")
+async def save_signer_profile(user_id: UUID, body: SignerProfile, user: dict = Depends(require_auth)):
+    """Set how a person's name (and optionally role) appears on quotations and invoices. Saved until changed."""
+    me = db_user_id(user["clerk_user_id"])
+    if str(user_id) != str(me) and user["role"] not in ("admin", "manager"):
+        raise HTTPException(status_code=403, detail="You can only change your own name on documents.")
+    updated = (
+        db_admin.table("users")
+        .update({"sign_name": (body.sign_name or "").strip() or None, "sign_title": (body.sign_title or "").strip() or None})
+        .eq("id", str(user_id)).eq("org_id", user["org_id"]).execute().data
+    )
+    if not updated:
+        raise HTTPException(status_code=404, detail="Team member not found")
+    return _member_row(updated[0])
 
 
 @router.get("/quotations/{quotation_id}")
@@ -388,8 +408,10 @@ async def finalize_quotation(
     )
     if not claimed:
         raise HTTPException(status_code=409, detail="This quotation was just finalized by someone else.")
-    q.update(claimed[0])
-    q["quotation_items"] = _load(client, quotation_id)["quotation_items"]
+    # freeze how the signer's name appears, so later changes to their profile don't alter this version
+    s = _people([q.get("signer_id")]).get(q.get("signer_id"), {})
+    db_admin.table("quotations").update({"signed_name": s.get("name"), "signed_title": s.get("role")}).eq("id", str(quotation_id)).execute()
+    q = _load(client, quotation_id)
 
     db_admin.table("quotation_versions").upsert({
         "org_id": org_id, "quotation_id": str(quotation_id), "version": q["version"],
@@ -416,7 +438,7 @@ async def revise_quotation(
     updated = (
         db_admin.table("quotations").update({
             "status": "draft", "version": q["version"] + 1, "terms": None,
-            "author_id": db_user_id(user["clerk_user_id"]),
+            "author_id": db_user_id(user["clerk_user_id"]), "signed_name": None, "signed_title": None,
             "finalized_at": None, "revision_note": None,
             "quote_date": str(today), "valid_until": str(today + timedelta(days=days)),
         }).eq("id", str(quotation_id)).eq("org_id", org_id).neq("status", "draft").neq("status", "invoiced").execute().data

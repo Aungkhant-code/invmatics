@@ -117,3 +117,9 @@
 .qp-stamp.draft { color: #64748b; border-color: #94a3b8; }
 .qp-stamp.finalized { color: #1e40af; border-color: #1e40af; }
 .qp-stamp.invoiced { color: #065f46; border-color: #065f46; }
+
+/* signer name on documents */
+.qt-sig { margin-top: 14px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+.qt-opt { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-muted); }
+.qt-sig-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.qt-hint { font-size: 12px; color: var(--text-muted); flex: 1; min-width: 200px; }

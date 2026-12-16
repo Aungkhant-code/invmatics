@@ -120,4 +120,14 @@
   </div>
   {% endif %}
 
+  {% if signer %}
+  <div class="sig-grid">
+    <div class="sig-box">
+      <div class="sig-line"></div>
+      <div class="sig-label">Issued by – {{ signer.name }}</div>
+      <div class="sig-sub">{% if signer.role %}{{ signer.role }} · {% endif %}{{ org.name }}</div>
+    </div>
+  </div>
+  {% endif %}
+
 {% endblock %}
