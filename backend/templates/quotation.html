@@ -109,8 +109,8 @@
   <div class="sig-grid">
     <div class="sig-box">
       <div class="sig-line"></div>
-      <div class="sig-label">Authorised by – {% if signer %}{{ signer.name }}{% if signer.role %}, {{ signer.role }}{% endif %}{% else %}{{ org.name }}{% endif %}</div>
-      <div class="sig-sub">Name &amp; date</div>
+      <div class="sig-label">Authorised by – {% if signer %}{{ signer.name }}{% else %}{{ org.name }}{% endif %}</div>
+      <div class="sig-sub">{{ org.name }}</div>
     </div>
     <div class="sig-box">
       <div class="sig-line"></div>

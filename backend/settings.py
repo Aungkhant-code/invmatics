@@ -22,7 +22,7 @@ ORG_FIELDS = (
     "name, tax_id, phone, email, website, address, country, currency, timezone, "
     "bank_name, bank_account_no, bank_account_name, plan"
 )
-INVOICING_FIELDS = "default_payment_terms, default_tax_rate, default_invoice_notes"
+INVOICING_FIELDS = "default_payment_terms, default_tax_rate, default_invoice_notes, tax_label"
 NOTIFY_FIELDS = (
     "notify_low_stock, notify_out_of_stock, notify_new_order, "
     "notify_overdue, notify_payment_received"
