@@ -28,7 +28,7 @@ NOTIFY_FIELDS = (
     "notify_overdue, notify_payment_received"
 )
 
-INVOICING_DEFAULTS = {"default_payment_terms": 14, "default_tax_rate": 7.0, "default_invoice_notes": None}
+INVOICING_DEFAULTS = {"default_payment_terms": 14, "default_tax_rate": 7.0, "default_invoice_notes": None, "tax_label": "VAT"}
 NOTIFY_DEFAULTS = {
     "notify_low_stock": True, "notify_out_of_stock": True, "notify_new_order": True,
     "notify_overdue": True, "notify_payment_received": True,
@@ -94,8 +94,9 @@ class InvoicingUpdate(BaseModel):
     default_payment_terms: Optional[int]   = Field(None, ge=0, le=365)
     default_tax_rate:      Optional[float] = Field(None, ge=0, le=100)
     default_invoice_notes: Optional[str]   = Field(None, max_length=1000)
+    tax_label:             Optional[str]   = Field(None, max_length=20)   # VAT, GST, Commercial tax…
 
-    @field_validator("default_invoice_notes", mode="before")
+    @field_validator("default_invoice_notes", "tax_label", mode="before")
     @classmethod
     def _strip(cls, v):
         return _blank_to_none(v)

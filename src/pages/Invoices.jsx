@@ -6,6 +6,7 @@
 import { useState, useEffect } from 'react';
 import { useApi } from '../lib/api';
 import { fmtDoc } from '../lib/money';
+import { useTaxLabel } from '../lib/useTaxLabel';
 
 const STATUS_TABS = ['all', 'draft', 'sent', 'paid', 'overdue', 'void'];
 
@@ -15,6 +16,7 @@ const STATUS_CLS = {
 
 export default function Invoices() {
   const api = useApi();
+  const taxLabel = useTaxLabel();
 
   const [invoices, setInvoices] = useState(null);   // null = first load
   const [selected, setSelected] = useState(null);
@@ -245,7 +247,7 @@ export default function Invoices() {
                   </table>
                   <div style={{ padding: '12px 16px', textAlign: 'right' }}>
                     <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 4 }}>
-                      Subtotal: {fmtDoc(selected.subtotal, selected)} · VAT ({selected.tax_rate}%): {fmtDoc(selected.tax_amount, selected)}
+                      Subtotal: {fmtDoc(selected.subtotal, selected)} · {taxLabel} ({selected.tax_rate}%): {fmtDoc(selected.tax_amount, selected)}
                     </div>
                     <div style={{ fontSize: 18, fontWeight: 800 }}>Total: {fmtDoc(selected.total_amount, selected)}</div>
                   </div>

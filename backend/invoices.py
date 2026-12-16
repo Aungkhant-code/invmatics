@@ -15,6 +15,7 @@ from org_sync import ensure_org_name
 from auth import require_auth, get_client, db_user_id
 from models import InvoiceCreate, InvoiceUpdate, RecordPayment
 from pdf_service import generate_invoice_pdf
+from tax import org_tax
 
 router = APIRouter()
 
@@ -442,6 +443,7 @@ async def get_invoice_pdf(
         "org":              _build_org_context(org),
         "customer":         _build_customer_context(customer),
         "currency":         inv.get("currency") or org.get("currency", "$"),
+        "tax_label":        org_tax(inv["org_id"])["label"],
         "doc_number":       inv["invoice_number"],
         "invoice_date":     inv["invoice_date"],
         "due_date":         inv["due_date"],

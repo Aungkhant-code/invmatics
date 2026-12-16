@@ -10,6 +10,13 @@ alter table quotations
   add column if not exists discount_amount numeric    not null default 0,
   add column if not exists invoice_id     uuid;
 
+alter table quotations
+  add column if not exists author_id uuid,
+  add column if not exists signer_id uuid;
+
+-- Name of the tax on documents: VAT, GST, Commercial tax… (blank = VAT)
+alter table org_settings add column if not exists tax_label text;
+
 alter table quotation_items
   add column if not exists sku        text,
   add column if not exists remark     text,

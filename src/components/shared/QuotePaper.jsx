@@ -35,7 +35,8 @@ export default function QuotePaper({ org, q }) {
   const o = org || {};
   const c = q.customer;
   const cur = baseCurrency();
-  const t = calcTotals(q.lines, q.discountPct, q.vat);
+  const t = calcTotals(q.lines, q.discountPct, q.vat, q.taxRate);
+  const taxName = q.taxLabel || 'VAT';
   const rows = q.lines.filter(l => l.code || l.description);
 
   return (
@@ -84,7 +85,7 @@ export default function QuotePaper({ org, q }) {
           </div>
           <div>
             <div className="qp-k">Details</div>
-            <p>Currency: {cur}<br />Prices exclude shipping</p>
+            <p>{q.authorName && <>Prepared by {q.authorName}<br /></>}Currency: {cur}<br />Prices exclude shipping</p>
           </div>
         </div>
 
@@ -127,7 +128,7 @@ export default function QuotePaper({ org, q }) {
               <div><span>Discount ({q.discountPct}%)</span><span>−{money(t.disc)}</span></div>
               <div><span>After discount</span><span>{money(t.after)}</span></div>
             </>}
-            {q.vat && <div><span>VAT 7%</span><span>{money(t.tax)}</span></div>}
+            {q.vat && <div><span>{taxName} {q.taxRate}%</span><span>{money(t.tax)}</span></div>}
             <div className="g"><span>Grand total ({cur})</span><span>{money(t.total)}</span></div>
           </div>
         </div>
@@ -140,7 +141,7 @@ export default function QuotePaper({ org, q }) {
         )}
 
         <div className="qp-sign">
-          <div><b>{o.name || ''}</b>Authorized signature</div>
+          <div><b>{q.signerName || o.name || ''}</b>Authorized signature{q.signerRole ? `, ${q.signerRole}` : ''}</div>
           <div><b>&nbsp;</b>Customer acceptance (name, signature, date)</div>
         </div>
         <div className="qp-foot">{o.name} · Thank you for your business</div>

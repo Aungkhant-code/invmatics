@@ -5,6 +5,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useApi } from '../lib/api';
+import { rememberTaxLabel } from '../lib/useTaxLabel';
 import { useMoney } from '../lib/money';
 import { CurrencyInput, TimezoneInput } from '../components/shared/Pickers';
 
@@ -96,6 +97,7 @@ export default function Settings() {
     invoicing: {
       default_payment_terms: String(d.invoicing.default_payment_terms ?? ''),
       default_tax_rate:      String(d.invoicing.default_tax_rate ?? ''),
+      tax_label:             d.invoicing.tax_label ?? 'VAT',
       default_invoice_notes: d.invoicing.default_invoice_notes ?? '',
     },
     notifications: { ...d.notifications },
@@ -132,9 +134,11 @@ export default function Settings() {
       if (section === 'company' || section === 'bank') {
         await api.put('/settings/organisation', v);
       } else if (section === 'invoicing') {
+        rememberTaxLabel(v.tax_label);
         await api.put('/settings/invoicing', {
           default_payment_terms: parseInt(v.default_payment_terms, 10),
           default_tax_rate:      parseFloat(v.default_tax_rate),
+          tax_label:             (v.tax_label || '').trim() || null,
           default_invoice_notes: v.default_invoice_notes,
         });
       } else {
@@ -299,7 +303,8 @@ export default function Settings() {
           {section === 'invoicing' && (
             <div className="im-form-grid">
               {text('default_payment_terms', 'Payment terms (days)', { type: 'number', min: 0, max: 365 })}
-              {text('default_tax_rate', 'Default tax / VAT rate (%)', { type: 'number', min: 0, max: 100, step: '0.01' })}
+              {text('tax_label', 'Name of your sales tax', { maxLength: 20, placeholder: 'VAT, GST, Commercial tax…' })}
+              {text('default_tax_rate', `Default ${draft.invoicing.tax_label?.trim() || 'tax'} rate (%)`, { type: 'number', min: 0, max: 100, step: '0.01' })}
               {text('default_invoice_notes', 'Default invoice notes', {}, true)}
             </div>
           )}

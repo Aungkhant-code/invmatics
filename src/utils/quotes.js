@@ -18,11 +18,11 @@ export function stockNote(product, qty) {
 
 const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-export function calcTotals(lines, discountPct, vat) {
+export function calcTotals(lines, discountPct, vat, rate = VAT_RATE) {
   const gross = r2(lines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_price) || 0), 0));
   const disc  = r2(gross * (Number(discountPct) || 0) / 100);
   const after = r2(gross - disc);
-  const tax   = vat ? r2(after * VAT_RATE / 100) : 0;
+  const tax   = vat ? r2(after * (Number(rate) || 0) / 100) : 0;
   return { gross, disc, after, tax, total: r2(after + tax) };
 }
 
@@ -39,7 +39,7 @@ export const todayISO = () => {
 export const EDIT_KEY = 'im_quote_edit';   // set by the list page to open a quotation in the editor
 
 /** Turn an API quotation (or a version snapshot) into what <QuotePaper> draws. */
-export function paperFrom(rec, terms) {
+export function paperFrom(rec, terms, taxLabel = 'VAT') {
   if (!rec) return null;
   const items = rec.quotation_items || rec.items || [];
   const status = rec.status;
@@ -55,6 +55,11 @@ export function paperFrom(rec, terms) {
     })),
     discountPct: Number(rec.discount_pct) || 0,
     vat:         Number(rec.tax_rate) > 0,
+    taxRate:     Number(rec.tax_rate) || 0,
+    taxLabel,
+    signerName:  rec.signer_name || '',
+    signerRole:  rec.signer_role || '',
+    authorName:  rec.author_name || '',
     notes:       rec.notes,
     terms:       rec.terms || terms || [],
     stamp:       status === 'draft' ? 'DRAFT' : status === 'invoiced' ? 'INVOICED' : status === 'finalized' ? 'FINALIZED' : '',

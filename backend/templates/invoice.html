@@ -67,7 +67,7 @@
         <span>{{ currency }}{{ "{:,.2f}".format(subtotal) }}</span>
       </div>
       <div class="doc-total-row">
-        <span>VAT ({{ tax_rate }}%)</span>
+        <span>{{ tax_label or "VAT" }} ({{ tax_rate }}%)</span>
         <span>{{ currency }}{{ "{:,.2f}".format(tax_amount) }}</span>
       </div>
       {% if discount_amount and discount_amount > 0 %}

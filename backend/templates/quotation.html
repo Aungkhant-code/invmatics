@@ -78,7 +78,7 @@
       {% endif %}
       {% if tax_rate and tax_rate > 0 %}
       <div class="doc-total-row">
-        <span>VAT ({{ "%g"|format(tax_rate) }}%)</span>
+        <span>{{ tax_label or "VAT" }} ({{ "%g"|format(tax_rate) }}%)</span>
         <span>{{ currency }}{{ "{:,.2f}".format(tax_amount) }}</span>
       </div>
       {% endif %}
@@ -109,7 +109,7 @@
   <div class="sig-grid">
     <div class="sig-box">
       <div class="sig-line"></div>
-      <div class="sig-label">Authorised by – {{ org.name }}</div>
+      <div class="sig-label">Authorised by – {% if signer %}{{ signer.name }}{% if signer.role %}, {{ signer.role }}{% endif %}{% else %}{{ org.name }}{% endif %}</div>
       <div class="sig-sub">Name &amp; date</div>
     </div>
     <div class="sig-box">

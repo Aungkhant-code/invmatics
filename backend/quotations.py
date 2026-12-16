@@ -18,6 +18,7 @@ from database import db_admin
 from org_sync import ensure_org_name
 from auth import require_auth, get_client, db_user_id
 from pdf_service import generate_quotation_pdf
+from tax import org_tax
 
 router = APIRouter()
 
@@ -99,6 +100,7 @@ class QLine(BaseModel):
 
 class QBody(BaseModel):
     customer_id:   UUID
+    signer_id:     Optional[UUID] = None   # who signs; defaults to the author
     valid_days:    int   = Field(30, ge=1, le=365)
     discount_pct:  float = Field(0, ge=0, le=50)
     vat:           bool  = True
@@ -137,12 +139,32 @@ def _resolve(org_id: str, body: QBody) -> tuple[list, dict]:
     gross    = round(sum(r["line_total"] for r in rows), 2)
     disc     = round(gross * body.discount_pct / 100, 2)
     after    = round(gross - disc, 2)
-    tax_rate = 7.0 if body.vat else 0.0
+    tax_rate = org_tax(org_id)["rate"] if body.vat else 0.0
     tax      = round(after * tax_rate / 100, 2)
     return rows, {
         "subtotal": gross, "discount_amount": disc, "tax_rate": tax_rate,
         "tax_amount": tax, "total_amount": round(after + tax, 2),
     }
+
+
+def _role_label(role) -> str:
+    return (role or "").replace("_", " ").title()
+
+
+def _people(ids: list) -> dict:
+    """{user id: {name, role}} for the team members with these ids."""
+    ids = [str(i) for i in set(ids) if i]
+    if not ids:
+        return {}
+    rows = db_admin.table("users").select("id, full_name, email, role").in_("id", ids).execute().data or []
+    return {r["id"]: {"name": r.get("full_name") or r.get("email"), "role": _role_label(r.get("role"))} for r in rows}
+
+
+def _check_signer(org_id: str, signer_id) -> str:
+    row = _first(db_admin.table("users").select("id").eq("id", str(signer_id)).eq("org_id", org_id).eq("is_active", True))
+    if not row:
+        raise HTTPException(status_code=400, detail="Choose a signer from your team")
+    return str(signer_id)
 
 
 def _load(client, quotation_id) -> dict:
@@ -154,6 +176,9 @@ def _load(client, quotation_id) -> dict:
     if not q:
         raise HTTPException(status_code=404, detail="Quotation not found")
     q["quotation_items"] = sorted(q.get("quotation_items") or [], key=lambda i: i.get("created_at") or "")
+    people = _people([q.get("author_id"), q.get("signer_id")])
+    a, s = people.get(q.get("author_id"), {}), people.get(q.get("signer_id"), {})
+    q["author_name"], q["signer_name"], q["signer_role"] = a.get("name"), s.get("name"), s.get("role")
     return q
 
 
@@ -172,6 +197,9 @@ def _snapshot(q: dict) -> dict:
         "total_amount":    q["total_amount"],
         "notes":           q.get("notes"),
         "revision_note":   q.get("revision_note"),
+        "author_name":     q.get("author_name"),
+        "signer_name":     q.get("signer_name"),
+        "signer_role":     q.get("signer_role"),
         "terms":           q.get("terms") or [],
         "items": [{
             k: i.get(k) for k in
@@ -219,6 +247,19 @@ async def list_quotations(
     return {"quotations": rows, "count": len(rows)}
 
 
+@router.get("/quotations/signers")
+async def list_signers(user: dict = Depends(require_auth)):
+    """Active team members who can sign a quotation, plus the current user (the default signer)."""
+    rows = (
+        db_admin.table("users").select("id, full_name, email, role")
+        .eq("org_id", user["org_id"]).eq("is_active", True).order("full_name").execute().data
+    ) or []
+    return {
+        "members": [{"id": r["id"], "name": r.get("full_name") or r.get("email"), "role": _role_label(r.get("role"))} for r in rows],
+        "me": db_user_id(user["clerk_user_id"]),
+    }
+
+
 @router.get("/quotations/{quotation_id}")
 async def get_quotation(
     quotation_id: UUID,
@@ -255,8 +296,12 @@ async def create_quotation(
 
     rows, money = _resolve(org_id, body)
     today = date.today()
+    me = db_user_id(user["clerk_user_id"])
+    signer = _check_signer(org_id, body.signer_id) if body.signer_id else me
     created = db_admin.table("quotations").insert({
         "org_id":        org_id,
+        "author_id":     me,
+        "signer_id":     signer,
         "customer_id":   str(body.customer_id),
         "quote_number":  _next_number(org_id),
         "status":        "draft",
@@ -291,8 +336,10 @@ async def update_quotation(
 
     rows, money = _resolve(org_id, body)
     base = date.fromisoformat(str(q["quote_date"]))
+    extra = {"signer_id": _check_signer(org_id, body.signer_id)} if body.signer_id else {}
     updated = (
         db_admin.table("quotations").update({
+            **extra,
             "customer_id":   str(body.customer_id),
             "valid_until":   str(base + timedelta(days=body.valid_days)),
             "discount_pct":  body.discount_pct,
@@ -369,6 +416,7 @@ async def revise_quotation(
     updated = (
         db_admin.table("quotations").update({
             "status": "draft", "version": q["version"] + 1, "terms": None,
+            "author_id": db_user_id(user["clerk_user_id"]),
             "finalized_at": None, "revision_note": None,
             "quote_date": str(today), "valid_until": str(today + timedelta(days=days)),
         }).eq("id", str(quotation_id)).eq("org_id", org_id).neq("status", "draft").neq("status", "invoiced").execute().data
@@ -581,6 +629,7 @@ async def get_quotation_pdf(
              "customers": s.get("customer") or q.get("customers"), "discount_pct": s.get("discount_pct"),
              "subtotal": s["subtotal"], "discount_amount": s.get("discount_amount"), "tax_rate": s["tax_rate"],
              "tax_amount": s["tax_amount"], "total_amount": s["total_amount"], "notes": s.get("notes"),
+             "author_name": s.get("author_name"), "signer_name": s.get("signer_name"), "signer_role": s.get("signer_role"),
              "terms": s.get("terms"), "quotation_items": s["items"]}
         status = "superseded"
 
@@ -605,7 +654,9 @@ async def get_quotation_pdf(
         "version":          q["version"],
         "quote_date":       q["quote_date"],
         "valid_until":      q["valid_until"],
-        "prepared_by":      None,
+        "prepared_by":      q.get("author_name"),
+        "signer":           {"name": q.get("signer_name"), "role": q.get("signer_role")} if q.get("signer_name") else None,
+        "tax_label":        org_tax(q["org_id"])["label"],
         "items":            _pdf_items(q["quotation_items"]),
         "subtotal":         q["subtotal"],
         "discount_pct":     q.get("discount_pct") or 0,

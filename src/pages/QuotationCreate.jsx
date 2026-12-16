@@ -14,7 +14,7 @@ import './Quotations.css';
 
 let _k = 0;
 const blankLine = () => ({ key: ++_k, product_id: '', code: '', description: '', qty: '1', unit_price: '', remark: '', show_stock: true });
-const blankForm = () => ({ customer_id: '', valid_days: '30', discMode: '0', discOther: '', vat: true, notes: '', revision_note: '', lines: [blankLine()] });
+const blankForm = () => ({ customer_id: '', signer_id: '', valid_days: '30', discMode: '0', discOther: '', vat: true, notes: '', revision_note: '', lines: [blankLine()] });
 const money = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function QuotationCreate({ onNavigate, role }) {
@@ -23,6 +23,9 @@ export default function QuotationCreate({ onNavigate, role }) {
   const [products,  setProducts]  = useState([]);
   const [org,       setOrg]       = useState(null);
   const [terms,     setTerms]     = useState([]);
+  const [members,   setMembers]   = useState([]);
+  const [me,        setMe]        = useState('');
+  const [tax,       setTax]       = useState({ label: 'VAT', rate: 7 });
   const [f,         setF]         = useState(blankForm);
   const [rec,       setRec]       = useState(null);     // the saved quotation, once it exists
   const [ready,     setReady]     = useState(false);
@@ -45,8 +48,10 @@ export default function QuotationCreate({ onNavigate, role }) {
     const pct = Number(q.discount_pct) || 0;
     const days = Math.max(1, Math.round((new Date(q.valid_until) - new Date(q.quote_date)) / 864e5));
     setRec(q);
+    if (Number(q.tax_rate) > 0) setTax(t => ({ ...t, rate: Number(q.tax_rate) }));
     setF({
       customer_id: q.customer_id,
+      signer_id: q.signer_id || '',
       valid_days: String(days),
       discMode: pct === 0 ? '0' : DISCOUNTS.includes(pct) ? String(pct) : 'other',
       discOther: DISCOUNTS.includes(pct) || pct === 0 ? '' : String(pct),
@@ -72,14 +77,17 @@ export default function QuotationCreate({ onNavigate, role }) {
     let cancelled = false;
     (async () => {
       try {
-        const [c, p, s, t] = await Promise.all([
-          api.get('/customers'), api.get('/products'), api.get('/settings'), api.get('/quotation-terms'),
+        const [c, p, s, t, sg] = await Promise.all([
+          api.get('/customers'), api.get('/products'), api.get('/settings'), api.get('/quotation-terms'), api.get('/quotations/signers'),
         ]);
         if (cancelled) return;
         setCustomers(c.customers || []);
         setProducts(p.products || []);
         setOrg(s.organisation || null);
         setTerms(t.clauses || []);
+        setMembers(sg.members || []);
+        setMe(sg.me || '');
+        setTax({ label: s.invoicing?.tax_label || 'VAT', rate: Number(s.invoicing?.default_tax_rate ?? 7) });
         let id = null;
         try { id = sessionStorage.getItem(EDIT_KEY); sessionStorage.removeItem(EDIT_KEY); } catch { /* ignore */ }
         if (id) {
@@ -116,7 +124,10 @@ export default function QuotationCreate({ onNavigate, role }) {
   };
 
   const pct = f.discMode === 'other' ? Math.min(50, Math.max(0, Number(f.discOther) || 0)) : Number(f.discMode);
-  const totals = calcTotals(f.lines.filter(l => l.product_id), pct, f.vat);
+  const totals = calcTotals(f.lines.filter(l => l.product_id), pct, f.vat, tax.rate);
+  const signerId = f.signer_id || me;
+  const signer = members.find(m => m.id === signerId) || null;
+  const author = rec ? { name: rec.author_name } : members.find(m => m.id === me) || null;
   const customer = customers.find(c => c.id === f.customer_id) || null;
 
   const date = rec?.quote_date || todayISO();
@@ -128,7 +139,8 @@ export default function QuotationCreate({ onNavigate, role }) {
       stock_note: l.product_id ? stockNote(byId.get(l.product_id), l.qty) : '',
       remark: l.remark, show_stock: l.show_stock,
     })),
-    discountPct: pct, vat: f.vat, notes: f.notes,
+    discountPct: pct, vat: f.vat, taxRate: tax.rate, taxLabel: tax.label, notes: f.notes,
+    signerName: signer?.name || '', signerRole: signer?.role || '', authorName: author?.name || '',
     terms: rec?.terms || terms,
     stamp: !rec || rec.status === 'draft' ? 'DRAFT' : rec.status === 'invoiced' ? 'INVOICED' : 'FINALIZED',
   };
@@ -150,6 +162,7 @@ export default function QuotationCreate({ onNavigate, role }) {
 
   const payload = () => ({
     customer_id: f.customer_id,
+    signer_id: signerId || null,
     valid_days: Number(f.valid_days) || 30,
     discount_pct: pct,
     vat: f.vat,
@@ -274,6 +287,14 @@ export default function QuotationCreate({ onNavigate, role }) {
                 </select>
               </div>
               <div className="im-field"><label>Valid until</label><div className="qt-ro">{preview.validUntil}</div></div>
+              <div className="im-field"><label>Author</label><div className="qt-ro">{author?.name || '—'}</div></div>
+              <div className="im-field">
+                <label htmlFor="qt-signer">Signed by</label>
+                <select id="qt-signer" value={signerId} disabled={locked} onChange={e => set({ signer_id: e.target.value })}>
+                  {!signerId && <option value="">Choose a team member</option>}
+                  {members.map(m => <option key={m.id} value={m.id}>{m.name}{m.role ? ` (${m.role})` : ''}{m.id === me ? ' · you' : ''}</option>)}
+                </select>
+              </div>
             </div>
           </section>
 
@@ -360,7 +381,7 @@ export default function QuotationCreate({ onNavigate, role }) {
               <div className="im-field">
                 <label>Tax</label>
                 <label className="qt-chk" style={{ marginTop: 8 }}>
-                  <input type="checkbox" checked={f.vat} disabled={locked} onChange={e => set({ vat: e.target.checked })} /> Add VAT 7%
+                  <input type="checkbox" checked={f.vat} disabled={locked} onChange={e => set({ vat: e.target.checked })} /> Add {tax.label} {tax.rate}%
                 </label>
               </div>
               <div className="im-field span-2">
@@ -378,7 +399,7 @@ export default function QuotationCreate({ onNavigate, role }) {
             <div className="qt-totals">
               <div><span>Subtotal</span><b>{money(totals.gross)}</b></div>
               {pct > 0 && <div><span>Discount ({pct}%)</span><b>−{money(totals.disc)}</b></div>}
-              {f.vat && <div><span>VAT 7%</span><b>{money(totals.tax)}</b></div>}
+              {f.vat && <div><span>{tax.label} {tax.rate}%</span><b>{money(totals.tax)}</b></div>}
               <div className="g"><span>Grand total ({baseCurrency()})</span><span>{money(totals.total)}</span></div>
             </div>
           </section>

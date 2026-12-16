@@ -26,6 +26,7 @@ export default function QuotationList({ onNavigate, role }) {
   const [verSel,   setVerSel]   = useState(null);   // null = current
   const [org,      setOrg]      = useState(null);
   const [terms,    setTerms]    = useState([]);
+  const [taxLabel, setTaxLabel] = useState('VAT');
   const [error,    setError]    = useState(null);
   const [notice,   setNotice]   = useState(null);
   const [busy,     setBusy]     = useState(false);
@@ -38,7 +39,7 @@ export default function QuotationList({ onNavigate, role }) {
   }, [search]);
 
   useEffect(() => {
-    api.get('/settings').then(s => setOrg(s.organisation || null)).catch(() => {});
+    api.get('/settings').then(s => { setOrg(s.organisation || null); setTaxLabel(s.invoicing?.tax_label || 'VAT'); }).catch(() => {});
     api.get('/quotation-terms').then(t => setTerms(t.clauses || [])).catch(() => {});
   }, [api]);
 
@@ -91,8 +92,8 @@ export default function QuotationList({ onNavigate, role }) {
   const q = detail && detail.id === selId ? detail : null;
   const snap = q && verSel != null ? q.versions.find(v => v.version === verSel) : null;
   const paper = !q ? null
-    : snap ? { ...paperFrom({ ...snap.snapshot, status: 'superseded' }, terms), stamp: '' }
-    : paperFrom(q, terms);
+    : snap ? { ...paperFrom({ ...snap.snapshot, status: 'superseded' }, terms, taxLabel), stamp: '' }
+    : paperFrom(q, terms, taxLabel);
   const total = (r) => (r.total_amount != null ? r.total_amount : 0);
 
   return (
@@ -157,7 +158,7 @@ export default function QuotationList({ onNavigate, role }) {
               <div className="im-detail-header">
                 <div>
                   <h2 className="im-detail-title">{q.quote_number}</h2>
-                  <div className="im-detail-sub">{q.customers?.name}</div>
+                  <div className="im-detail-sub">{q.customers?.name}{q.author_name ? ` · by ${q.author_name}` : ''}</div>
                 </div>
                 <span className={`im-status-badge ${CLS[shownStatus(q)] || 'muted'}`}>{shownStatus(q)}</span>
               </div>
@@ -176,11 +177,11 @@ export default function QuotationList({ onNavigate, role }) {
               <div className="qt-vers">
                 <button className={`qt-ver ${verSel == null ? 'on' : ''}`} onClick={() => setVerSel(null)}>
                   <b>Version {q.version}</b>
-                  <span>{q.status === 'draft' ? 'Draft (current)' : q.status === 'invoiced' ? 'Invoiced' : 'Current'}</span>
+                  <span>{q.status === 'draft' ? 'Draft (current)' : q.status === 'invoiced' ? 'Invoiced' : 'Current'}{q.author_name ? ` · ${q.author_name}` : ''}</span>
                 </button>
                 {q.versions.filter(v => !(v.version === q.version && q.status !== 'draft')).map(v => (
                   <button key={v.version} className={`qt-ver ${verSel === v.version ? 'on' : ''}`} onClick={() => setVerSel(v.version)}>
-                    <b>Version {v.version}</b><span>{String(v.created_at).slice(0, 10)} · Superseded</span>
+                    <b>Version {v.version}</b><span>{String(v.created_at).slice(0, 10)}{v.snapshot?.author_name ? ` · ${v.snapshot.author_name}` : ''} · Superseded</span>
                   </button>
                 ))}
               </div>
