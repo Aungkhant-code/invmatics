@@ -136,7 +136,7 @@ export default function QuotePaper({ org, q }) {
 
         {q.terms?.length > 0 && (
           <div className="qp-box">
-            <div className="qp-k">Terms and conditions</div>
+            <div className="qp-k">Terms and conditions:</div>
             <ol>{q.terms.map((x, i) => <li key={i}>{x}</li>)}</ol>
           </div>
         )}

@@ -70,8 +70,8 @@
   </table>
 
   <!-- Totals -->
-  <div class="doc-totals" style="padding-right:70px">
-    <div class="doc-totals-table" style="width:250px; padding-right:10px; box-sizing:border-box">
+  <div class="doc-totals doc-totals-aligned">
+    <div class="doc-totals-table" style="width:330px">
       <div class="doc-total-row">
         <span>Subtotal</span>
         <span>{{ currency }}{{ "{:,.2f}".format(subtotal) }}</span>
@@ -101,7 +101,7 @@
 
   <!-- Terms -->
   <div class="doc-box">
-    <div class="doc-box-title">Terms &amp; conditions</div>
+    <div class="doc-box-title">Terms &amp; conditions:</div>
     <ol style="font-size:9.5px; color:#374151; line-height:1.7; margin:0; padding-left:16px;">
       {% for clause in terms %}<li>{{ clause }}</li>{% endfor %}
     </ol>

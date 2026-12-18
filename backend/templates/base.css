@@ -342,7 +342,7 @@ table.doc-table tbody tr:nth-child(even) { background: #FAFBFC; }
   position: fixed;
   top: 48%;
   left: 50%;
-  transform: translate(-50%, -50%) rotate(-28deg);
+  transform: translate(-50%, -50%) rotate(0deg);
   font-size: 64px;
   font-weight: 700;
   letter-spacing: 14px;
@@ -452,3 +452,6 @@ table.doc-table tbody tr:nth-child(even) { background: #FAFBFC; }
   align-items: center;
   margin-bottom: 18px;
 }
+
+/* Totals values line up under the Total column (Remark column is 70px + 10px cell padding) */
+.doc-totals-aligned .doc-total-row { padding-right: 80px; }
