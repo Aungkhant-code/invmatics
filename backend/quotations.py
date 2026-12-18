@@ -77,7 +77,7 @@ def _stock_note(available: int, qty: int) -> str:
     if available <= 0:
         return "Out of stock"
     if qty > available:
-        return f"Low stock: {available} available"
+        return f"{available} available"
     return "In stock"
 
 
@@ -615,7 +615,7 @@ def _pdf_items(items: list) -> list:
     for i in items:
         lines = []
         if i.get("show_stock", True) and i.get("stock_note"):
-            lines.append(i["stock_note"])
+            lines.append(i["stock_note"].replace("Low stock: ", "", 1))   # older quotations saved the longer wording
         if i.get("remark"):
             lines.append(i["remark"])
         out.append({

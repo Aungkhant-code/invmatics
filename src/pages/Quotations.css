@@ -1,7 +1,8 @@
 /* Quotation pages. App colours come from the shared variables; the paper is always light. */
 .qt-page { max-width: 1500px; }
 .qt-h { font-size: 14px; font-weight: 700; color: var(--text-primary); margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
-.qt-card { padding: 16px; }
+.qt-card { padding: 16px; overflow: visible; }   /* the shared panel clips its contents; dropdown lists must not be cut off */
+.qt-raise { position: relative; z-index: 5; }
 .qt-tag { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--green-light, #E3F5EE); color: var(--green); }
 .qt-ro { padding: 8px 10px; border-radius: 8px; background: var(--bg); border: 1px dashed var(--border); min-height: 36px; display: flex; align-items: center; font-variant-numeric: tabular-nums; }
 .qt-ok   { border-color: var(--green); color: var(--green); cursor: pointer; }

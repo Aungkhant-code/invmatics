@@ -8,12 +8,12 @@ export function availableOf(product) {
   return Math.max(0, (sl?.qty_on_hand || 0) - (sl?.qty_reserved || 0));
 }
 
-/** "In stock" / "Low stock: N available" / "Out of stock". The number only shows when the order is bigger than stock. */
+/** "In stock" / "N available" / "Out of stock". The number only shows when the order is bigger than stock. */
 export function stockNote(product, qty) {
   if (!product) return '';
   const a = availableOf(product);
   if (a <= 0) return 'Out of stock';
-  return Number(qty) > a ? `Low stock: ${a} available` : 'In stock';
+  return Number(qty) > a ? `${a} available` : 'In stock';
 }
 
 const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -51,7 +51,7 @@ export function paperFrom(rec, terms, taxLabel = 'VAT') {
     customer:    rec.customers || rec.customer || null,
     lines: items.map(i => ({
       code: i.sku, description: i.description, qty: i.qty, unit_price: i.unit_price,
-      stock_note: i.stock_note, remark: i.remark, show_stock: i.show_stock !== false,
+      stock_note: (i.stock_note || '').replace(/^Low stock: /, ''), remark: i.remark, show_stock: i.show_stock !== false,
     })),
     discountPct: Number(rec.discount_pct) || 0,
     vat:         Number(rec.tax_rate) > 0,

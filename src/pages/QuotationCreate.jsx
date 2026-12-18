@@ -350,7 +350,7 @@ export default function QuotationCreate({ onNavigate, role }) {
             )}
           </section>
 
-          <section className="im-panel qt-card">
+          <section className="im-panel qt-card qt-raise">
             <h2 className="qt-h">2 · Customer</h2>
             <div className="im-field">
               <label>Customer</label>
