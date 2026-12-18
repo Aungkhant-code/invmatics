@@ -61,7 +61,7 @@ export function paperFrom(rec, terms, taxLabel = 'VAT') {
     signerRole:  rec.signer_role || '',
     authorName:  rec.author_name || '',
     notes:       rec.notes,
-    terms:       rec.terms || terms || [],
+    terms:       rec.terms || (terms || []).filter(c => !(rec.terms_excluded || []).includes(c)),
     stamp:       status === 'draft' ? 'DRAFT' : status === 'invoiced' ? 'INVOICED' : status === 'finalized' ? 'FINALIZED' : '',
   };
 }

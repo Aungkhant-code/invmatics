@@ -14,7 +14,7 @@ import './Quotations.css';
 
 let _k = 0;
 const blankLine = () => ({ key: ++_k, product_id: '', code: '', description: '', qty: '1', unit_price: '', remark: '', show_stock: true });
-const blankForm = () => ({ customer_id: '', signer_id: '', valid_days: '30', discMode: '0', discOther: '', vat: true, notes: '', revision_note: '', lines: [blankLine()] });
+const blankForm = () => ({ customer_id: '', signer_id: '', terms_excluded: [], valid_days: '30', discMode: '0', discOther: '', vat: true, notes: '', revision_note: '', lines: [blankLine()] });
 const money = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function QuotationCreate({ onNavigate, role }) {
@@ -53,6 +53,7 @@ export default function QuotationCreate({ onNavigate, role }) {
     setF({
       customer_id: q.customer_id,
       signer_id: q.signer_id || '',
+      terms_excluded: q.terms_excluded || [],
       valid_days: String(days),
       discMode: pct === 0 ? '0' : DISCOUNTS.includes(pct) ? String(pct) : 'other',
       discOther: DISCOUNTS.includes(pct) || pct === 0 ? '' : String(pct),
@@ -138,6 +139,8 @@ export default function QuotationCreate({ onNavigate, role }) {
   const author = rec ? { name: rec.author_name } : members.find(m => m.id === me) || null;
   const customer = customers.find(c => c.id === f.customer_id) || null;
 
+  const printTerms = locked ? (rec?.terms || []) : terms.filter(c => !f.terms_excluded.includes(c));
+  const toggleClause = (c) => setF(x => ({ ...x, terms_excluded: x.terms_excluded.includes(c) ? x.terms_excluded.filter(t => t !== c) : [...x.terms_excluded, c] }));
   const date = rec?.quote_date || todayISO();
   const preview = {
     number: rec?.quote_number, version: rec?.version || 1,
@@ -149,7 +152,7 @@ export default function QuotationCreate({ onNavigate, role }) {
     })),
     discountPct: pct, vat: f.vat, taxRate: tax.rate, taxLabel: tax.label, notes: f.notes,
     signerName: shownName, signerRole: shownTitle, authorName: author?.name || '',
-    terms: rec?.terms || terms,
+    terms: printTerms,
     stamp: !rec || rec.status === 'draft' ? 'DRAFT' : rec.status === 'invoiced' ? 'INVOICED' : 'FINALIZED',
   };
 
@@ -171,6 +174,7 @@ export default function QuotationCreate({ onNavigate, role }) {
   const payload = () => ({
     customer_id: f.customer_id,
     signer_id: signerId || null,
+    terms_excluded: f.terms_excluded,
     valid_days: Number(f.valid_days) || 30,
     discount_pct: pct,
     vat: f.vat,
@@ -454,6 +458,37 @@ export default function QuotationCreate({ onNavigate, role }) {
               {f.vat && <div><span>{tax.label} {tax.rate}%</span><b>{money(totals.tax)}</b></div>}
               <div className="g"><span>Grand total ({baseCurrency()})</span><span>{money(totals.total)}</span></div>
             </div>
+          </section>
+
+          <section className="im-panel qt-card">
+            <h2 className="qt-h">5 · Terms and conditions</h2>
+            {locked ? (
+              <>
+                <p className="qt-hint" style={{ marginTop: 0 }}>These terms were fixed when this version was finalized. Revise the quotation to pick up changes or choose different ones.</p>
+                <ol className="qt-terms-list">{printTerms.map((c, i) => <li key={i}>{c}</li>)}</ol>
+              </>
+            ) : terms.length === 0 ? (
+              <p className="qt-hint" style={{ margin: 0 }}>
+                No terms and conditions yet.{onNavigate && role !== 'sales' && <> <button className="qt-link" onClick={() => onNavigate('quote-terms')}>Add some</button>.</>}
+              </p>
+            ) : (
+              <>
+                <div className="qt-sig-row">
+                  <span className="qt-hint">{printTerms.length} of {terms.length} included on this quotation</span>
+                  <button className="im-btn-ghost" onClick={() => set({ terms_excluded: [] })} disabled={printTerms.length === terms.length}>Select all</button>
+                  <button className="im-btn-ghost" onClick={() => set({ terms_excluded: [...terms] })} disabled={printTerms.length === 0}>Select none</button>
+                  {onNavigate && role !== 'sales' && <button className="qt-link" onClick={() => onNavigate('quote-terms')}>Edit terms &amp; conditions</button>}
+                </div>
+                <div className="qt-clauses">
+                  {terms.map((c, i) => (
+                    <label className="qt-chk qt-clause-opt" key={i}>
+                      <input type="checkbox" checked={!f.terms_excluded.includes(c)} onChange={() => toggleClause(c)} />
+                      <span>{c}</span>
+                    </label>
+                  ))}
+                </div>
+              </>
+            )}
           </section>
         </div>
 

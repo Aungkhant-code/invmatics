@@ -14,7 +14,8 @@ alter table quotations
   add column if not exists author_id uuid,
   add column if not exists signer_id uuid,
   add column if not exists signed_name  text,   -- signer's name and role as they were when finalized
-  add column if not exists signed_title text;
+  add column if not exists signed_title text,
+  add column if not exists terms_excluded jsonb not null default '[]'::jsonb;   -- clauses left off this quotation
 
 -- How each person's name appears on quotations and invoices (they set it; saved until changed)
 alter table users

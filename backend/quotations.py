@@ -107,6 +107,7 @@ class QBody(BaseModel):
     vat:           bool  = True
     notes:         Optional[str] = Field(default=None, max_length=2000)
     revision_note: Optional[str] = Field(default=None, max_length=500)
+    terms_excluded: List[str] = Field(default_factory=list, max_length=MAX_CLAUSES)   # clauses NOT to print on this quotation
     items:         List[QLine]
 
 
@@ -331,6 +332,7 @@ async def create_quotation(
         "discount_pct":  body.discount_pct,
         "notes":         body.notes,
         "revision_note": body.revision_note,
+        "terms_excluded": [t[:1000] for t in body.terms_excluded],
         **money,
     }).execute().data
     if not created:
@@ -365,6 +367,7 @@ async def update_quotation(
             "discount_pct":  body.discount_pct,
             "notes":         body.notes,
             "revision_note": body.revision_note,
+            "terms_excluded": [t[:1000] for t in body.terms_excluded],
             **money,
         }).eq("id", str(quotation_id)).eq("org_id", org_id).eq("status", "draft").execute().data
     )
@@ -399,7 +402,8 @@ async def finalize_quotation(
             i["stock_note"] = _stock_note(_available(p), i["qty"])
             db_admin.table("quotation_items").update({"stock_note": i["stock_note"]}).eq("id", i["id"]).execute()
 
-    terms = _terms_row(org_id)["clauses"]
+    left_off = set(q.get("terms_excluded") or [])
+    terms = [c for c in _terms_row(org_id)["clauses"] if c not in left_off]
     now = date.today().isoformat()
     claimed = (
         db_admin.table("quotations")
@@ -657,7 +661,8 @@ async def get_quotation_pdf(
 
     customer = q.get("customers") or {}
     org      = _fetch_org(client, q["org_id"])
-    terms    = q.get("terms") or _terms_row(q["org_id"])["clauses"]
+    left_off = set(q.get("terms_excluded") or [])
+    terms    = q.get("terms") or [c for c in _terms_row(q["org_id"])["clauses"] if c not in left_off]
     label    = "Superseded" if status == "superseded" else STATUS_LABELS.get(status, status.title())
 
     ctx = {

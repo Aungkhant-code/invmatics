@@ -41,7 +41,11 @@ export default function QuotationTerms({ onNavigate }) {
     try {
       const d = await api.put('/quotation-terms', { clauses });
       setSaved(d.clauses); setClauses(d.clauses); setMeta(m => ({ ...m, version: d.version }));
-      setNotice(`Saved as terms version ${d.version}. New quotations will use them.`);
+      // read it back from the server so we know it was kept
+      const again = await api.get('/quotation-terms');
+      if (JSON.stringify(again.clauses) !== JSON.stringify(d.clauses)) throw new Error('The change was not kept by the server. Please try again.');
+      setSaved(again.clauses); setClauses(again.clauses);
+      setNotice('Saved. New quotations and any you revise will use these terms. Quotations already finalized keep the terms they were finalized with.');
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   };
@@ -67,7 +71,7 @@ export default function QuotationTerms({ onNavigate }) {
 
       <div className="qt-terms">
         <section className="im-panel qt-card">
-          <h2 className="qt-h">Clauses <span className="qt-tag">Version {meta.version}</span></h2>
+          <h2 className="qt-h">Clauses</h2>
           {saved === null && !error && <p className="im-page-sub">Loading…</p>}
           {clauses.map((c, i) => (
             <div className="qt-clause" key={i}>

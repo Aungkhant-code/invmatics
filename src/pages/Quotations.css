@@ -146,3 +146,12 @@
 .qt-chk input[type='checkbox']:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--green-light, rgba(5, 150, 105, 0.2)); }
 .qt-chk input[type='checkbox']:disabled { opacity: .5; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .qt-chk input[type='checkbox'], .qt-chk input[type='checkbox']::after { transition: none; } }
+
+/* choosing terms for one quotation */
+.qt-clauses { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.qt-clause-opt { align-items: flex-start; gap: 10px; margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; line-height: 1.45; }
+.qt-clause-opt input { margin-top: 2px !important; }
+.qt-clause-opt:hover { background: var(--bg); }
+.qt-terms-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: var(--text-secondary); }
+.qt-terms-list li { margin-bottom: 4px; }
+.qt-link { border: 0; background: none; padding: 0; color: var(--green); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline; }

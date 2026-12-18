@@ -41,6 +41,7 @@
   <table class="doc-table">
     <thead>
       <tr>
+        <th class="center">No.</th>
         <th>Code</th>
         <th>Description</th>
         <th class="center">Qty</th>
@@ -52,6 +53,7 @@
     <tbody>
       {% for item in items %}
       <tr>
+        <td class="center">{{ loop.index }}</td>
         <td>{{ item.sku or "" }}</td>
         <td class="item-name">{{ item.description }}</td>
         <td class="center">{{ item.qty }}</td>
