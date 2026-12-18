@@ -105,6 +105,8 @@
 .qp-tbl .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; }
 .qp-sum { display: grid; grid-template-columns: 1fr 260px; gap: 24px; padding-top: 14px; }
 .qp-note { margin: 0; color: #334155; }
+.qp-sum { padding-right: 118px; }
+.qp-t { padding-right: 8px; }
 .qp-t div { display: flex; justify-content: space-between; padding: 3px 0; font-variant-numeric: tabular-nums; }
 .qp-t .g { border-top: 2px solid #0f172a; margin-top: 5px; padding-top: 7px; font-size: 15px; font-weight: 800; color: #047857; }
 .qp-box { margin-top: 16px; }

@@ -50,13 +50,13 @@
   <table class="doc-table">
     <thead>
       <tr>
-        <th class="center">No.</th>
-        <th>Code</th>
+        <th class="center" style="width:26px">No.</th>
+        <th style="width:70px">Code</th>
         <th>Description</th>
-        <th class="center">Qty</th>
-        <th class="num">Unit price</th>
-        <th class="num">Total</th>
-        <th>Remark</th>
+        <th class="center" style="width:30px">Qty</th>
+        <th class="num" style="width:82px">Unit price</th>
+        <th class="num" style="width:88px">Total</th>
+        <th style="width:70px">Remark</th>
       </tr>
     </thead>
     <tbody>
@@ -66,8 +66,8 @@
         <td>{{ item.sku or "" }}</td>
         <td class="item-name">{{ item.description }}</td>
         <td class="center">{{ item.qty }}</td>
-        <td class="num">{{ currency }}{{ "{:,.2f}".format(item.unit_price) }}</td>
-        <td class="num">{{ currency }}{{ "{:,.2f}".format(item.qty * item.unit_price) }}</td>
+        <td class="num" style="white-space:nowrap">{{ currency }}{{ "{:,.2f}".format(item.unit_price) }}</td>
+        <td class="num" style="white-space:nowrap">{{ currency }}{{ "{:,.2f}".format(item.qty * item.unit_price) }}</td>
         <td style="font-size:9px; color:#374151">{% for line in item.remark_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
       </tr>
       {% endfor %}
@@ -75,8 +75,8 @@
   </table>
 
   <!-- Totals -->
-  <div class="doc-totals">
-    <div class="doc-totals-table">
+  <div class="doc-totals" style="padding-right:70px">
+    <div class="doc-totals-table" style="width:250px; padding-right:10px; box-sizing:border-box">
       <div class="doc-total-row">
         <span>Subtotal</span>
         <span>{{ currency }}{{ "{:,.2f}".format(subtotal) }}</span>
