@@ -141,7 +141,11 @@ export default function QuotePaper({ org, q }) {
         )}
 
         <div className="qp-sign">
-          <div><b>{q.signerName || o.name || ''}</b>{q.signerRole ? `${q.signerRole} · ` : ''}{o.name || ''}</div>
+          <div>
+            <b>{q.signerName || o.name || ''}</b>
+            {q.signerRole && <span>{q.signerRole}</span>}
+            <span>{o.name || ''}</span>
+          </div>
           <div><b>&nbsp;</b>Customer acceptance (name, signature, date)</div>
         </div>
         <div className="qp-foot">{o.name} · Thank you for your business</div>
