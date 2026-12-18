@@ -27,6 +27,7 @@ export default function QuotationCreate({ onNavigate, role }) {
   const [me,        setMe]        = useState('');
   const [sigEdit,   setSigEdit]   = useState({});   // unsaved name/role edits, by team member id
   const [tax,       setTax]       = useState({ label: 'VAT', rate: 7 });
+  const [curMode,   setCurMode]   = useState('code');
   const [f,         setF]         = useState(blankForm);
   const [rec,       setRec]       = useState(null);     // the saved quotation, once it exists
   const [ready,     setReady]     = useState(false);
@@ -90,6 +91,7 @@ export default function QuotationCreate({ onNavigate, role }) {
         setMembers(sg.members || []);
         setMe(sg.me || '');
         setTax({ label: s.invoicing?.tax_label || 'VAT', rate: Number(s.invoicing?.default_tax_rate ?? 7) });
+        setCurMode(s.invoicing?.currency_display || 'code');
         let id = null;
         try { id = sessionStorage.getItem(EDIT_KEY); sessionStorage.removeItem(EDIT_KEY); } catch { /* ignore */ }
         if (id) {
@@ -150,7 +152,7 @@ export default function QuotationCreate({ onNavigate, role }) {
       stock_note: l.product_id ? stockNote(byId.get(l.product_id), l.qty) : '',
       remark: l.remark, show_stock: l.show_stock,
     })),
-    discountPct: pct, vat: f.vat, taxRate: tax.rate, taxLabel: tax.label, notes: f.notes,
+    discountPct: pct, vat: f.vat, taxRate: tax.rate, taxLabel: tax.label, currencyDisplay: curMode, notes: f.notes,
     signerName: shownName, signerRole: shownTitle, authorName: author?.name || '',
     terms: printTerms,
     stamp: !rec || rec.status === 'draft' ? 'DRAFT' : rec.status === 'invoiced' ? 'INVOICED' : 'FINALIZED',

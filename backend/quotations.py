@@ -19,6 +19,7 @@ from org_sync import ensure_org_name
 from auth import require_auth, get_client, db_user_id
 from pdf_service import generate_quotation_pdf
 from tax import org_tax
+from currency import prefix as currency_prefix
 from signature import people as _sig_people, role_label as _role_label
 
 router = APIRouter()
@@ -664,6 +665,7 @@ async def get_quotation_pdf(
     left_off = set(q.get("terms_excluded") or [])
     terms    = q.get("terms") or [c for c in _terms_row(q["org_id"])["clauses"] if c not in left_off]
     label    = "Superseded" if status == "superseded" else STATUS_LABELS.get(status, status.title())
+    prefs    = org_tax(q["org_id"])
 
     ctx = {
         "org": {
@@ -674,20 +676,22 @@ async def get_quotation_pdf(
         "customer": {
             "name": customer.get("name", ""), "contact_name": customer.get("contact_name"),
             "address": customer.get("address", ""), "tax_id": customer.get("tax_id"),
-            "phone": customer.get("phone"),
+            "phone": customer.get("phone"), "email": customer.get("email"),
         },
-        "currency":         org.get("currency", "$"),
+        "currency":         currency_prefix(org.get("currency") or "USD", prefs["currency_display"]),
+        "currency_code":    (org.get("currency") or "USD").upper(),
         "doc_number":       q["quote_number"],
         "version":          q["version"],
         "quote_date":       q["quote_date"],
         "valid_until":      q["valid_until"],
         "prepared_by":      q.get("author_name"),
         "signer":           {"name": q.get("signer_name"), "role": q.get("signer_role")} if q.get("signer_name") else None,
-        "tax_label":        org_tax(q["org_id"])["label"],
+        "tax_label":        prefs["label"],
         "items":            _pdf_items(q["quotation_items"]),
         "subtotal":         q["subtotal"],
         "discount_pct":     q.get("discount_pct") or 0,
         "discount_amount":  q.get("discount_amount") or 0,
+        "after_discount":   round(float(q["subtotal"]) - float(q.get("discount_amount") or 0), 2),
         "tax_rate":         q["tax_rate"],
         "tax_amount":       q["tax_amount"],
         "total_amount":     q["total_amount"],

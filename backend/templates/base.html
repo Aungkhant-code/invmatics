@@ -25,7 +25,8 @@
       <div class="doc-biz-details">
         {% if org.address and org.address != 'None' %}{{ org.address }}<br>{% endif %}
         {% if org.tax_id %}Tax ID: {{ org.tax_id }}<br>{% endif %}
-        {% if org.phone %}Tel: {{ org.phone }}{% endif %}
+        {% if org.phone %}Tel: {{ org.phone }}<br>{% endif %}
+        {% if org.email %}{{ org.email }}{% endif %}
       </div>
     </div>
     <div class="doc-title-block">

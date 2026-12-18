@@ -3,6 +3,7 @@
 import { useRef, useState, useEffect } from 'react';
 import { baseCurrency } from '../../lib/money';
 import { calcTotals } from '../../utils/quotes';
+import { currencyPrefix } from '../../utils/docCurrency';
 
 const money = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const day = (iso) => {
@@ -37,6 +38,8 @@ export default function QuotePaper({ org, q }) {
   const cur = baseCurrency();
   const t = calcTotals(q.lines, q.discountPct, q.vat, q.taxRate);
   const taxName = q.taxLabel || 'VAT';
+  const cp = currencyPrefix(cur, q.currencyDisplay);
+  const mny = (n) => `${cp}${money(n)}`;
   const rows = q.lines.filter(l => l.code || l.description);
 
   return (
@@ -96,8 +99,8 @@ export default function QuotePaper({ org, q }) {
               <th style={{ width: 78 }}>Code</th>
               <th>Description</th>
               <th className="r" style={{ width: 40 }}>Qty</th>
-              <th className="r" style={{ width: 78 }}>Unit price</th>
-              <th className="r" style={{ width: 86 }}>Amount</th>
+              <th className="r" style={{ width: 92 }}>Unit price</th>
+              <th className="r" style={{ width: 100 }}>Amount</th>
               <th style={{ width: 118 }}>Remark</th>
             </tr>
           </thead>
@@ -109,8 +112,8 @@ export default function QuotePaper({ org, q }) {
                 <td className="mono">{l.code}</td>
                 <td>{l.description}</td>
                 <td className="r">{Number(l.qty) || 0}</td>
-                <td className="r">{money(l.unit_price)}</td>
-                <td className="r">{money((Number(l.qty) || 0) * (Number(l.unit_price) || 0))}</td>
+                <td className="r nw">{mny(l.unit_price)}</td>
+                <td className="r nw">{mny((Number(l.qty) || 0) * (Number(l.unit_price) || 0))}</td>
                 <td>
                   {l.show_stock !== false && l.stock_note && <div>{l.stock_note}</div>}
                   {l.remark && <div>{l.remark}</div>}
@@ -123,13 +126,13 @@ export default function QuotePaper({ org, q }) {
         <div className="qp-sum">
           <div>{q.notes && <><div className="qp-k">Remarks</div><p className="qp-note">{q.notes}</p></>}</div>
           <div className="qp-t">
-            <div><span>Subtotal</span><span>{money(t.gross)}</span></div>
+            <div><span>Subtotal</span><span>{mny(t.gross)}</span></div>
             {q.discountPct > 0 && <>
-              <div><span>Discount ({q.discountPct}%)</span><span>−{money(t.disc)}</span></div>
-              <div><span>After discount</span><span>{money(t.after)}</span></div>
+              <div><span>Discount ({q.discountPct}%)</span><span>−{mny(t.disc)}</span></div>
+              <div><span>After discount</span><span>{mny(t.after)}</span></div>
             </>}
-            {q.vat && <div><span>{taxName} {q.taxRate}%</span><span>{money(t.tax)}</span></div>}
-            <div className="g"><span>Grand total ({cur})</span><span>{money(t.total)}</span></div>
+            {q.vat && <div><span>{taxName} {q.taxRate}%</span><span>{mny(t.tax)}</span></div>}
+            <div className="g"><span>Grand total</span><span>{mny(t.total)}</span></div>
           </div>
         </div>
 

@@ -8,9 +8,10 @@
       <div class="doc-meta-label">Quote to</div>
       <div class="doc-party-name">{{ customer.name }}</div>
       <div class="doc-party-detail">
+        {% if customer.contact_name %}Attn: {{ customer.contact_name }}<br>{% endif %}
         {{ customer.address }}<br>
-        {% if customer.tax_id %}Tax ID: {{ customer.tax_id }}<br>{% endif %}
-        {% if customer.contact_name %}Attn: {{ customer.contact_name }}{% endif %}
+        {% if customer.phone %}Tel {{ customer.phone }}{% if customer.email %} · {{ customer.email }}{% endif %}<br>{% elif customer.email %}{{ customer.email }}<br>{% endif %}
+        {% if customer.tax_id %}Tax ID: {{ customer.tax_id }}{% endif %}
       </div>
     </div>
     <div class="doc-details">
@@ -28,6 +29,14 @@
         <span class="doc-detail-val">{{ version }}</span>
       </div>
       {% endif %}
+      <div class="doc-detail-row">
+        <span class="doc-detail-label">Currency</span>
+        <span class="doc-detail-val">{{ currency_code }}</span>
+      </div>
+      <div class="doc-detail-row">
+        <span class="doc-detail-label">Prices</span>
+        <span class="doc-detail-val">Exclude shipping</span>
+      </div>
       {% if prepared_by %}
       <div class="doc-detail-row">
         <span class="doc-detail-label">Prepared by</span>
@@ -77,6 +86,10 @@
         <span>Discount{% if discount_pct %} ({{ "%g"|format(discount_pct) }}%){% endif %}</span>
         <span>-{{ currency }}{{ "{:,.2f}".format(discount_amount) }}</span>
       </div>
+      <div class="doc-total-row">
+        <span>After discount</span>
+        <span>{{ currency }}{{ "{:,.2f}".format(after_discount) }}</span>
+      </div>
       {% endif %}
       {% if tax_rate and tax_rate > 0 %}
       <div class="doc-total-row">
@@ -94,9 +107,9 @@
   <!-- Terms -->
   <div class="doc-box">
     <div class="doc-box-title">Terms &amp; conditions</div>
-    <div style="font-size:9.5px; color:#374151; line-height:1.8;">
-      {% for clause in terms %}&bull; {{ clause }}<br>{% endfor %}
-    </div>
+    <ol style="font-size:9.5px; color:#374151; line-height:1.7; margin:0; padding-left:16px;">
+      {% for clause in terms %}<li>{{ clause }}</li>{% endfor %}
+    </ol>
   </div>
 
   <!-- Notes -->
@@ -120,6 +133,10 @@
       <div class="sig-label">Accepted by – {{ customer.name }}</div>
       <div class="sig-sub">Name, signature &amp; date – to confirm this order</div>
     </div>
+  </div>
+
+  <div style="margin-top:22px; padding-top:10px; border-top:1px solid #E5E7EB; text-align:center; font-size:9px; color:#6B7280;">
+    {{ org.name }} &middot; Thank you for your business
   </div>
 
 {% endblock %}

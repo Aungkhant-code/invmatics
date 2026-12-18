@@ -27,6 +27,7 @@ export default function QuotationList({ onNavigate, role }) {
   const [org,      setOrg]      = useState(null);
   const [terms,    setTerms]    = useState([]);
   const [taxLabel, setTaxLabel] = useState('VAT');
+  const [curMode,  setCurMode]  = useState('code');
   const [error,    setError]    = useState(null);
   const [notice,   setNotice]   = useState(null);
   const [busy,     setBusy]     = useState(false);
@@ -39,7 +40,7 @@ export default function QuotationList({ onNavigate, role }) {
   }, [search]);
 
   useEffect(() => {
-    api.get('/settings').then(s => { setOrg(s.organisation || null); setTaxLabel(s.invoicing?.tax_label || 'VAT'); }).catch(() => {});
+    api.get('/settings').then(s => { setOrg(s.organisation || null); setTaxLabel(s.invoicing?.tax_label || 'VAT'); setCurMode(s.invoicing?.currency_display || 'code'); }).catch(() => {});
     api.get('/quotation-terms').then(t => setTerms(t.clauses || [])).catch(() => {});
   }, [api]);
 
@@ -92,8 +93,8 @@ export default function QuotationList({ onNavigate, role }) {
   const q = detail && detail.id === selId ? detail : null;
   const snap = q && verSel != null ? q.versions.find(v => v.version === verSel) : null;
   const paper = !q ? null
-    : snap ? { ...paperFrom({ ...snap.snapshot, status: 'superseded' }, terms, taxLabel), stamp: '' }
-    : paperFrom(q, terms, taxLabel);
+    : snap ? { ...paperFrom({ ...snap.snapshot, status: 'superseded' }, terms, taxLabel, curMode), stamp: '' }
+    : paperFrom(q, terms, taxLabel, curMode);
   const total = (r) => (r.total_amount != null ? r.total_amount : 0);
 
   return (

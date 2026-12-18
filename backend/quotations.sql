@@ -24,6 +24,8 @@ alter table users
 
 -- Name of the tax on documents: VAT, GST, Commercial tax… (blank = VAT)
 alter table org_settings add column if not exists tax_label text;
+-- How currency shows in document price tables: 'code' (USD 1,250.00) or 'symbol' ($1,250.00)
+alter table org_settings add column if not exists currency_display text;
 
 alter table quotation_items
   add column if not exists sku        text,

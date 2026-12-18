@@ -39,7 +39,7 @@ export const todayISO = () => {
 export const EDIT_KEY = 'im_quote_edit';   // set by the list page to open a quotation in the editor
 
 /** Turn an API quotation (or a version snapshot) into what <QuotePaper> draws. */
-export function paperFrom(rec, terms, taxLabel = 'VAT') {
+export function paperFrom(rec, terms, taxLabel = 'VAT', currencyDisplay = 'code') {
   if (!rec) return null;
   const items = rec.quotation_items || rec.items || [];
   const status = rec.status;
@@ -57,6 +57,7 @@ export function paperFrom(rec, terms, taxLabel = 'VAT') {
     vat:         Number(rec.tax_rate) > 0,
     taxRate:     Number(rec.tax_rate) || 0,
     taxLabel,
+    currencyDisplay,
     signerName:  rec.signer_name || '',
     signerRole:  rec.signer_role || '',
     authorName:  rec.author_name || '',

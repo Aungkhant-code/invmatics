@@ -16,6 +16,7 @@ from auth import require_auth, get_client, db_user_id
 from models import InvoiceCreate, InvoiceUpdate, RecordPayment
 from pdf_service import generate_invoice_pdf
 from tax import org_tax
+from currency import prefix as currency_prefix
 from signature import people as sig_people
 
 router = APIRouter()
@@ -446,11 +447,12 @@ async def get_invoice_pdf(
         "paid": "Paid", "overdue": "Overdue", "void": "Void",
     }
 
+    prefs = org_tax(inv["org_id"])
     ctx = {
         "org":              _build_org_context(org),
         "customer":         _build_customer_context(customer),
-        "currency":         inv.get("currency") or org.get("currency", "$"),
-        "tax_label":        org_tax(inv["org_id"])["label"],
+        "currency":         currency_prefix(inv.get("currency") or org.get("currency") or "USD", prefs["currency_display"]),
+        "tax_label":        prefs["label"],
         "signer":           _invoice_signer(inv),
         "doc_number":       inv["invoice_number"],
         "invoice_date":     inv["invoice_date"],

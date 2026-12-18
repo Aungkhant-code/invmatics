@@ -22,13 +22,14 @@ ORG_FIELDS = (
     "name, tax_id, phone, email, website, address, country, currency, timezone, "
     "bank_name, bank_account_no, bank_account_name, plan"
 )
-INVOICING_FIELDS = "default_payment_terms, default_tax_rate, default_invoice_notes, tax_label"
+INVOICING_FIELDS = "default_payment_terms, default_tax_rate, default_invoice_notes, tax_label, currency_display"
 NOTIFY_FIELDS = (
     "notify_low_stock, notify_out_of_stock, notify_new_order, "
     "notify_overdue, notify_payment_received"
 )
 
-INVOICING_DEFAULTS = {"default_payment_terms": 14, "default_tax_rate": 7.0, "default_invoice_notes": None, "tax_label": "VAT"}
+INVOICING_DEFAULTS = {"default_payment_terms": 14, "default_tax_rate": 7.0, "default_invoice_notes": None, "tax_label": "VAT",
+                      "currency_display": "code"}
 NOTIFY_DEFAULTS = {
     "notify_low_stock": True, "notify_out_of_stock": True, "notify_new_order": True,
     "notify_overdue": True, "notify_payment_received": True,
@@ -95,6 +96,7 @@ class InvoicingUpdate(BaseModel):
     default_tax_rate:      Optional[float] = Field(None, ge=0, le=100)
     default_invoice_notes: Optional[str]   = Field(None, max_length=1000)
     tax_label:             Optional[str]   = Field(None, max_length=20)   # VAT, GST, Commercial tax…
+    currency_display:      Optional[str]   = Field(None, pattern="^(code|symbol)$")   # USD 1.00 or $1.00
 
     @field_validator("default_invoice_notes", "tax_label", mode="before")
     @classmethod
