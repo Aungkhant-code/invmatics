@@ -10,7 +10,7 @@
 <div class="doc">
 
   <!-- Header – shared across all document types -->
-  <div class="doc-header">
+  <div class="doc-header{% if title_below %} doc-header-center{% endif %}">
     <div>
       <div class="doc-logo-row">
         {% if org.logo %}
@@ -29,6 +29,7 @@
         {% if org.email %}{{ org.email }}{% endif %}
       </div>
     </div>
+    {% if not title_below %}
     <div class="doc-title-block">
       <div class="doc-title">{{ doc_title }}</div>
       <div class="doc-number">{{ doc_number }}</div>
@@ -38,7 +39,18 @@
       </div>
       {% endif %}
     </div>
+    {% endif %}
   </div>
+
+  {% if title_below %}
+  <div class="doc-titlebar">
+    <div>
+      <div class="doc-title">{{ doc_title }}</div>
+      <div class="doc-number">{{ doc_number }}</div>
+    </div>
+    {% if doc_status %}<span class="doc-status status-{{ doc_status_class }}">{{ doc_status }}</span>{% endif %}
+  </div>
+  {% endif %}
 
   {% block content %}{% endblock %}
 

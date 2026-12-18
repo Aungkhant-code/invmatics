@@ -442,3 +442,13 @@ table.doc-table tbody tr:nth-child(even) { background: #FAFBFC; }
 .text-center { text-align: center; }
 .mb-0 { margin-bottom: 0; }
 .spacer { height: 10px; }
+
+/* Centred company header with the title bar below the rule (quotations, invoices) */
+.doc-header-center { justify-content: center; text-align: center; }
+.doc-header-center .doc-logo-row { justify-content: center; }
+.doc-titlebar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}

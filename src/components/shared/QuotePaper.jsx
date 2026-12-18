@@ -59,16 +59,14 @@ export default function QuotePaper({ org, q }) {
               </p>
             </div>
           </div>
-          <div className="qp-title">
+        </div>
+
+        <div className="qp-titlebar">
+          <div>
             <h3>QUOTATION</h3>
-            <dl>
-              <dt>No.</dt><dd>{q.number || 'Assigned on save'}</dd>
-              <dt>Version</dt><dd>{q.version || 1}</dd>
-              <dt>Date</dt><dd>{day(q.date)}</dd>
-              <dt>Valid until</dt><dd>{day(q.validUntil)}</dd>
-            </dl>
-            {q.stamp && <span className={`qp-stamp ${q.stamp.toLowerCase()}`}>{q.stamp}</span>}
+            <span className="qp-num">{q.number || 'Assigned on save'}</span>
           </div>
+          {q.stamp && <span className={`qp-stamp ${q.stamp.toLowerCase()}`}>{q.stamp}</span>}
         </div>
 
         <div className="qp-party">
@@ -88,7 +86,7 @@ export default function QuotePaper({ org, q }) {
           </div>
           <div>
             <div className="qp-k">Details</div>
-            <p>{q.authorName && <>Prepared by {q.authorName}<br /></>}Currency: {cur}<br />Prices exclude shipping</p>
+            <p>Date: {day(q.date)}<br />Valid until: {day(q.validUntil)}<br />Version: {q.version || 1}<br />Currency: {cur}<br />Prices exclude shipping</p>
           </div>
         </div>
 

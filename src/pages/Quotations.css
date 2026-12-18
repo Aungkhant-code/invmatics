@@ -80,7 +80,7 @@
 .qp-paper { width: 794px; position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #fff; color: #0f172a;
   font: 12px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; padding: 44px 48px 40px; text-align: left; letter-spacing: 0; }
 .qp-paper * { box-sizing: border-box; }
-.qp-top { display: flex; justify-content: space-between; gap: 24px; padding-bottom: 18px; border-bottom: 3px solid #059669; }
+.qp-top { display: flex; justify-content: center; gap: 24px; padding-bottom: 18px; border-bottom: 3px solid #059669; }
 .qp-co { display: flex; gap: 14px; align-items: flex-start; }
 .qp-logo { flex: none; width: 58px; height: 58px; border-radius: 12px; background: #0f172a; color: #34d399; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
 .qp-logo-img { flex: none; width: 58px; height: 58px; object-fit: contain; border-radius: 8px; }
@@ -159,3 +159,9 @@
 .qt-link { border: 0; background: none; padding: 0; color: var(--green); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline; }
 
 .qp-tbl td.nw { white-space: nowrap; }
+
+.qp-top .qp-co { text-align: center; align-items: center; }
+.qp-titlebar { display: flex; justify-content: space-between; align-items: center; padding: 16px 0 4px; }
+.qp-titlebar h3 { font-size: 24px; letter-spacing: .08em; color: #047857; margin: 0 0 2px; font-weight: 800; }
+.qp-num { font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums; }
+.qp-titlebar .qp-stamp { margin-top: 0; }
