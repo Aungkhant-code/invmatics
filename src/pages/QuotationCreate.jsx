@@ -155,7 +155,7 @@ export default function QuotationCreate({ onNavigate, role }) {
     })),
     discountPct: pct, vat: f.vat, taxRate: tax.rate, taxLabel: tax.label, currencyDisplay: curMode, notes: f.notes,
     signerName: shownName, signerRole: shownTitle,
-    signerImage: locked ? (rec?.status !== 'draft' ? (signer?.signature || rec?.signer_image || '') : '') : '', authorName: author?.name || '',
+    signerImage: signer?.signature || rec?.signer_image || '', authorName: author?.name || '',
     terms: printTerms,
     stamp: !rec || rec.status === 'draft' ? 'DRAFT' : rec.status === 'invoiced' ? 'INVOICED' : 'FINALIZED',
   };
