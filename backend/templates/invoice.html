@@ -124,7 +124,7 @@
   {% if signer %}
   <div class="sig-grid">
     <div class="sig-box">
-      <div class="sig-line"></div>
+      <div class="sig-line">{% if signer.image %}<img class="sig-img" src="{{ signer.image }}" alt="">{% endif %}</div>
       <div class="sig-label">Issued by – {{ signer.name }}</div>
       {% if signer.role %}<div class="sig-sub">{{ signer.role }}</div>{% endif %}
       <div class="sig-sub">{{ org.name }}</div>

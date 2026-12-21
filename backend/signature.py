@@ -12,12 +12,12 @@ def role_label(role) -> str:
 
 
 def people(ids) -> dict:
-    """{user id: {full, name, title}} — `name` is the display name (or their real name), `title` only if they chose one."""
+    """{user id: {full, name, title, role, image}} — `name` is the display name (or their real name), `title` only if they chose one."""
     ids = [str(i) for i in set(ids) if i]
     if not ids:
         return {}
     rows = (
-        db_admin.table("users").select("id, full_name, email, role, sign_name, sign_title")
+        db_admin.table("users").select("id, full_name, email, role, sign_name, sign_title, sign_image")
         .in_("id", ids).execute().data
     ) or []
     out = {}
@@ -28,5 +28,6 @@ def people(ids) -> dict:
             "name":  (r.get("sign_name") or "").strip() or full,
             "title": (r.get("sign_title") or "").strip() or None,
             "role":  role_label(r.get("role")),
+            "image": r.get("sign_image") or None,
         }
     return out

@@ -143,6 +143,7 @@ export default function QuotePaper({ org, q }) {
 
         <div className="qp-sign">
           <div>
+            {q.signerImage && <img className="qp-sigimg" src={q.signerImage} alt="" />}
             <b>{q.signerName || o.name || ''}</b>
             {q.signerRole && <span>{q.signerRole}</span>}
             <span>{o.name || ''}</span>

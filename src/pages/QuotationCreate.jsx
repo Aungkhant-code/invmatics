@@ -6,6 +6,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useApi } from '../lib/api';
 import { priceIn, baseCurrency } from '../lib/money';
 import { SearchSelect } from '../components/shared/Pickers';
+import SignatureField from '../components/shared/SignatureField';
 import QuotePaper from '../components/shared/QuotePaper';
 import {
   DISCOUNTS, stockNote, calcTotals, addDaysISO, todayISO, EDIT_KEY,
@@ -153,7 +154,8 @@ export default function QuotationCreate({ onNavigate, role }) {
       remark: l.remark, show_stock: l.show_stock,
     })),
     discountPct: pct, vat: f.vat, taxRate: tax.rate, taxLabel: tax.label, currencyDisplay: curMode, notes: f.notes,
-    signerName: shownName, signerRole: shownTitle, authorName: author?.name || '',
+    signerName: shownName, signerRole: shownTitle,
+    signerImage: locked ? (rec?.status !== 'draft' ? (signer?.signature || rec?.signer_image || '') : '') : '', authorName: author?.name || '',
     terms: printTerms,
     stamp: !rec || rec.status === 'draft' ? 'DRAFT' : rec.status === 'invoiced' ? 'INVOICED' : 'FINALIZED',
   };
@@ -198,6 +200,11 @@ export default function QuotationCreate({ onNavigate, role }) {
     setMembers(ms => ms.map(x => (x.id === m.id ? m : x)));
     setSigEdit(e => { const n = { ...e }; delete n[m.id]; return n; });
     return m;
+  };
+
+  const saveSignature = async (image) => {
+    const m = await api.put(`/quotations/signers/${signerId}/signature`, { image });
+    setMembers(ms => ms.map(x => (x.id === m.id ? m : x)));
   };
 
   const saveSig = () => run(async () => {
@@ -344,6 +351,7 @@ export default function QuotationCreate({ onNavigate, role }) {
                       disabled={!canEditSig} onChange={e => setSig({ title: e.target.value })} />
                   </div>
                 )}
+                <SignatureField label={`Signature for ${signer.name}`} value={signer.signature} disabled={!canEditSig} onSave={saveSignature} />
                 <div className="qt-sig-row">
                   <button className="im-btn-ghost" onClick={saveSig} disabled={busy || !sigDirty || !canEditSig}>Save for {signer.name}</button>
                   <span className="qt-hint">

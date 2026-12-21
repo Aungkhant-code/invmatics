@@ -369,10 +369,13 @@ table.doc-table tbody tr:nth-child(even) { background: #FAFBFC; }
 .sig-box { flex: 1; }
 
 .sig-line {
+  position: relative;
   border-bottom: 1px solid #9CA3AF;
   height: 48px;
   margin-bottom: 6px;
 }
+
+.sig-img { position: absolute; left: 6px; bottom: 3px; max-height: 44px; max-width: 170px; }
 
 .sig-label {
   font-size: 9.5px;

@@ -152,7 +152,7 @@ def _resolve(org_id: str, body: QBody) -> tuple[list, dict]:
 
 def _people(ids: list) -> dict:
     """{user id: {full, name, role}} — `name` is how they sign, `role` only if they chose to show one."""
-    return {k: {"full": v["full"], "name": v["name"], "role": v["title"]} for k, v in _sig_people(ids).items()}
+    return {k: {"full": v["full"], "name": v["name"], "role": v["title"], "image": v["image"]} for k, v in _sig_people(ids).items()}
 
 
 def _check_signer(org_id: str, signer_id) -> str:
@@ -174,6 +174,7 @@ def _load(client, quotation_id) -> dict:
     people = _people([q.get("author_id"), q.get("signer_id")])
     a, s = people.get(q.get("author_id"), {}), people.get(q.get("signer_id"), {})
     q["author_name"], q["signer_name"], q["signer_role"] = a.get("full"), s.get("name"), s.get("role")
+    q["signer_image"] = s.get("image")      # drawn/uploaded signature; only printed once the quotation is finalized
     if q["status"] != "draft" and q.get("signed_name"):   # frozen when it was finalized
         q["signer_name"], q["signer_role"] = q["signed_name"], q.get("signed_title")
     return q
@@ -248,6 +249,7 @@ def _member_row(r: dict) -> dict:
     return {
         "id": r["id"], "name": r.get("full_name") or r.get("email"), "role": _role_label(r.get("role")),
         "sign_name": r.get("sign_name"), "sign_title": r.get("sign_title"),
+        "signature": r.get("sign_image"),
     }
 
 
@@ -255,7 +257,7 @@ def _member_row(r: dict) -> dict:
 async def list_signers(user: dict = Depends(require_auth)):
     """Active team members who can sign a quotation, plus the current user (the default signer)."""
     rows = (
-        db_admin.table("users").select("id, full_name, email, role, sign_name, sign_title")
+        db_admin.table("users").select("id, full_name, email, role, sign_name, sign_title, sign_image")
         .eq("org_id", user["org_id"]).eq("is_active", True).order("full_name").execute().data
     ) or []
     return {"members": [_member_row(r) for r in rows], "me": db_user_id(user["clerk_user_id"])}
@@ -277,6 +279,39 @@ async def save_signer_profile(user_id: UUID, body: SignerProfile, user: dict = D
         .update({"sign_name": (body.sign_name or "").strip() or None, "sign_title": (body.sign_title or "").strip() or None})
         .eq("id", str(user_id)).eq("org_id", user["org_id"]).execute().data
     )
+    if not updated:
+        raise HTTPException(status_code=404, detail="Team member not found")
+    return _member_row(updated[0])
+
+
+class SignatureBody(BaseModel):
+    image: Optional[str] = None      # a PNG/JPEG/WebP data: URL, or null to remove
+
+
+_SIG_PREFIXES = ("data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,")
+
+
+@router.put("/quotations/signers/{user_id}/signature")
+async def save_signature(user_id: UUID, body: SignatureBody, user: dict = Depends(require_auth)):
+    """Save (or remove) the signature image printed above a person's name on finalized documents."""
+    me = db_user_id(user["clerk_user_id"])
+    if str(user_id) != str(me) and user["role"] not in ("admin", "manager"):
+        raise HTTPException(status_code=403, detail="You can only change your own signature.")
+    img = body.image
+    if img is not None:
+        if not img.startswith(_SIG_PREFIXES):
+            raise HTTPException(status_code=400, detail="Signature must be a PNG, JPEG or WebP image.")
+        if len(img) > 400_000:
+            raise HTTPException(status_code=400, detail="That signature image is too large. Try a smaller scan.")
+    try:
+        updated = (
+            db_admin.table("users").update({"sign_image": img})
+            .eq("id", str(user_id)).eq("org_id", user["org_id"]).execute().data
+        )
+    except Exception as e:
+        if "sign_image" in str(e):
+            raise HTTPException(status_code=503, detail="Signatures need a one-time database update (run backend/quotations.sql).")
+        raise
     if not updated:
         raise HTTPException(status_code=404, detail="Team member not found")
     return _member_row(updated[0])
@@ -685,7 +720,8 @@ async def get_quotation_pdf(
         "quote_date":       q["quote_date"],
         "valid_until":      q["valid_until"],
         "prepared_by":      q.get("author_name"),
-        "signer":           {"name": q.get("signer_name"), "role": q.get("signer_role")} if q.get("signer_name") else None,
+        "signer":           {"name": q.get("signer_name"), "role": q.get("signer_role"),
+                             "image": q.get("signer_image") if q["status"] != "draft" else None} if q.get("signer_name") else None,
         "tax_label":        prefs["label"],
         "items":            _pdf_items(q["quotation_items"]),
         "subtotal":         q["subtotal"],

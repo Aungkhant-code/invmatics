@@ -416,7 +416,9 @@ async def record_payment(
 def _invoice_signer(inv: dict):
     """Who issued the invoice, as they chose to show their name (None if unknown)."""
     p = sig_people([inv.get("created_by")]).get(inv.get("created_by"))
-    return {"name": p["name"], "role": p["title"]} if p else None
+    if not p:
+        return None
+    return {"name": p["name"], "role": p["title"], "image": p.get("image") if inv.get("status") != "draft" else None}
 
 
 @router.get("/invoices/{invoice_id}/pdf")

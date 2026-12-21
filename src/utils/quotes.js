@@ -60,6 +60,7 @@ export function paperFrom(rec, terms, taxLabel = 'VAT', currencyDisplay = 'code'
     currencyDisplay,
     signerName:  rec.signer_name || '',
     signerRole:  rec.signer_role || '',
+    signerImage: status === 'draft' ? '' : (rec.signer_image || ''),
     authorName:  rec.author_name || '',
     notes:       rec.notes,
     terms:       rec.terms || (terms || []).filter(c => !(rec.terms_excluded || []).includes(c)),

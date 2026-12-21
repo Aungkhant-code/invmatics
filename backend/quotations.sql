@@ -73,3 +73,6 @@ create table if not exists quotation_terms (
 -- The API reads and writes these with the service role and filters by organisation itself.
 alter table quotation_versions enable row level security;
 alter table quotation_terms    enable row level security;
+
+-- Saved signature image (PNG data URL) printed above a person's name on finalized quotations and sent invoices
+alter table users add column if not exists sign_image text;
