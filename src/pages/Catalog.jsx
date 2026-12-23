@@ -110,12 +110,12 @@ export default function Catalog() {
   };
 
   const exportSheet = () => {
-    const rows = [['Product', 'SKU', 'Unit', 'Currency', 'Cost', 'Price', 'Available', 'Reserved', 'On hand', 'Reorder point', 'Status']];
+    const rows = [['Product', 'SKU', 'Brand', 'Unit', 'Currency', 'Cost', 'Price', 'Available', 'Reserved', 'On hand', 'Reorder point', 'Status']];
     products.forEach(p => {
       const onHand   = p.stock_levels?.qty_on_hand ?? 0;
       const reserved = p.stock_levels?.qty_reserved ?? 0;
       const qty      = Math.max(0, onHand - reserved);
-      rows.push([p.name, p.sku, p.unit, (p.currency || baseCurrency()).toUpperCase(),
+      rows.push([p.name, p.sku, p.brand || '', p.unit, (p.currency || baseCurrency()).toUpperCase(),
         p.cost_price, p.selling_price, qty, reserved, onHand, p.reorder_point, qty <= p.reorder_point ? 'Low stock' : 'In stock']);
     });
     downloadCsv(`products-${stamp()}`, rows);
@@ -158,6 +158,7 @@ export default function Catalog() {
               <tr>
                 <th>Product</th>
                 <th>SKU</th>
+                <th>Brand</th>
                 <th>Unit</th>
                 <th className="num">Cost</th>
                 <th className="num">Price</th>
@@ -171,13 +172,13 @@ export default function Catalog() {
               {loading ? (
                 Array(5).fill(0).map((_, i) => (
                   <tr key={i}>
-                    {Array(9).fill(0).map((_, j) => (
+                    {Array(10).fill(0).map((_, j) => (
                       <td key={j}><div className="im-skeleton" style={{ height: 13, width: '80%' }} /></td>
                     ))}
                   </tr>
                 ))
               ) : products.length === 0 ? (
-                <tr><td colSpan={9} style={{ textAlign: 'center', padding: 32, color: 'var(--text-muted)' }}>
+                <tr><td colSpan={10} style={{ textAlign: 'center', padding: 32, color: 'var(--text-muted)' }}>
                   No products yet — add your first product
                 </td></tr>
               ) : products.map(p => {
@@ -191,6 +192,7 @@ export default function Catalog() {
                       {p.description && <div className="im-td-sub">{p.description}</div>}
                     </td>
                     <td><span className="im-mono">{p.sku}</span></td>
+                    <td>{p.brand || <span style={{ color: 'var(--text-muted)' }}>—</span>}</td>
                     <td>{p.unit}</td>
                     <td className="num">{fmtProduct(p.cost_price, p)}</td>
                     <td className="num">{fmtProduct(p.selling_price, p)}</td>
