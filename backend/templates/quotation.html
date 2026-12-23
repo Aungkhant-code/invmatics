@@ -85,15 +85,14 @@
   <table class="cl-sign">
     <tr>
       <td>
-        Yours faithfully,
+        <div class="top">Yours faithfully,</div>
         <div class="sigspace">{% if signer and signer.image %}<img src="{{ signer.image }}" alt="">{% endif %}</div>
-        <div class="sigrule"></div>
         {% if signer %}<div>{{ signer.name }}</div>{% if signer.role %}<div>{{ signer.role }}</div>{% endif %}{% endif %}
         <div>{{ org.name }}</div>
       </td>
       <td class="accept">
-        Accepted and confirmed by on behalf of<br>{{ customer.name }}
-        <div class="line"></div>
+        <div class="top">Accepted and confirmed by on behalf of<br>{{ customer.name }}</div>
+        <div class="sigspace"></div>
         <div class="cap">Signature / Company Stamp / Date</div>
       </td>
     </tr>

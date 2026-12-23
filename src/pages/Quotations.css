@@ -222,3 +222,8 @@
 .qc-name { font-size: 17px; font-weight: 700; margin-bottom: 2px; }
 .qc-rule { border-bottom: 1px solid #000; width: 78%; margin-bottom: 4px; }
 .qc-info td.k, .qc-info td.r { white-space: nowrap; }
+
+.qc-top { height: 32px; }
+.qc-sigspace { border-bottom: 1px solid #000; width: 78%; margin-bottom: 4px; }
+.qc-accept { text-align: left; }
+.qc-rule, .qc-line { display: none; }

@@ -524,3 +524,11 @@ table.cl-table { border: none; }
 .cl-sign .sigrule { border-bottom: 1px solid #000; width: 78%; margin-bottom: 4px; }
 .cl-info td.k, .cl-info td.r { white-space: nowrap; }
 .cl-info td.r { width: 86px; }
+
+/* Signature lines sit on the same level on both sides */
+.cl-sign .top { height: 28px; }
+.cl-sign .sigspace { border-bottom: 1px solid #000; width: 78%; margin-bottom: 4px; }
+.cl-sign .accept { padding-left: 0; text-align: left; }
+.cl-sign .accept .top, .cl-sign .accept .cap { text-align: left; }
+.cl-sign .sigrule { display: none; }
+.cl-logo { width: 150px; }

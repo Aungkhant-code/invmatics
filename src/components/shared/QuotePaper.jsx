@@ -58,6 +58,7 @@ export default function QuotePaper({ org, q }) {
             {(o.phone || o.email) && <div className="qc-b">{[o.phone && `Contact No. ${o.phone}`, o.email].filter(Boolean).join('  |  ')}</div>}
             {o.tax_id && <div>Tax ID : {o.tax_id}</div>}
           </td>
+          <td className="qc-logo" />
         </tr></tbody></table>
 
         <div className="qc-titlebar">
@@ -130,16 +131,15 @@ export default function QuotePaper({ org, q }) {
 
         <div className="qc-sign">
           <div>
-            Yours faithfully,
+            <div className="qc-top">Yours faithfully,</div>
             <div className="qc-sigspace">{q.signerImage && <img src={q.signerImage} alt="" />}</div>
-            <div className="qc-rule" />
             {q.signerName && <div>{q.signerName}</div>}
             {q.signerRole && <div>{q.signerRole}</div>}
             <div>{o.name || ''}</div>
           </div>
           <div className="qc-accept">
-            Accepted and confirmed by on behalf of<br />{c?.name || ''}
-            <div className="qc-line" />
+            <div className="qc-top">Accepted and confirmed by on behalf of<br />{c?.name || ''}</div>
+            <div className="qc-sigspace" />
             <div className="qc-cap">Signature / Company Stamp / Date</div>
           </div>
         </div>

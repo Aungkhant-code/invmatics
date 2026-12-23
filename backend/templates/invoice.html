@@ -73,9 +73,8 @@
   <table class="cl-sign">
     <tr>
       <td>
-        Issued by,
+        <div class="top">Issued by,</div>
         <div class="sigspace">{% if signer and signer.image %}<img src="{{ signer.image }}" alt="">{% endif %}</div>
-        <div class="sigrule"></div>
         {% if signer %}<div>{{ signer.name }}</div>{% if signer.role %}<div>{{ signer.role }}</div>{% endif %}{% endif %}
         <div>{{ org.name }}</div>
       </td>
