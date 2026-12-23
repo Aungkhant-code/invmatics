@@ -532,3 +532,9 @@ table.cl-table { border: none; }
 .cl-sign .accept .top, .cl-sign .accept .cap { text-align: left; }
 .cl-sign .sigrule { display: none; }
 .cl-logo { width: 150px; }
+
+/* Spread the signature blocks apart; centre the customer acceptance block */
+.cl-sign td { width: 42%; }
+.cl-sign td.gap { width: 16%; }
+.cl-sign .sigspace { width: 100%; }
+.cl-sign .accept, .cl-sign .accept .top, .cl-sign .accept .cap { text-align: center; }

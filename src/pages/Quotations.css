@@ -227,3 +227,7 @@
 .qc-sigspace { border-bottom: 1px solid #000; width: 78%; margin-bottom: 4px; }
 .qc-accept { text-align: left; }
 .qc-rule, .qc-line { display: none; }
+
+.qc-sign { grid-template-columns: 42% 42%; justify-content: space-between; gap: 0; }
+.qc-sigspace { width: 100%; }
+.qc-accept, .qc-accept .qc-top, .qc-accept .qc-cap { text-align: center; }
