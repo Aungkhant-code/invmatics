@@ -414,6 +414,15 @@ async def record_payment(
 # PDF GENERATION
 # ================================================================
 
+def _pretty_date(v) -> str:
+    """2026-12-21 -> 21 Dec 2026 (same as the quotations)."""
+    try:
+        d = date.fromisoformat(str(v)[:10])
+        return f"{d.day} {d:%b %Y}"
+    except Exception:
+        return str(v or "")
+
+
 def _invoice_signer(inv: dict):
     """Who issued the invoice, as they chose to show their name (None if unknown)."""
     p = sig_people([inv.get("created_by")]).get(inv.get("created_by"))
@@ -458,8 +467,8 @@ async def get_invoice_pdf(
         "tax_label":        prefs["label"],
         "signer":           _invoice_signer(inv),
         "doc_number":       inv["invoice_number"],
-        "invoice_date":     inv["invoice_date"],
-        "due_date":         inv["due_date"],
+        "invoice_date":     _pretty_date(inv["invoice_date"]),
+        "due_date":         _pretty_date(inv["due_date"]),
         "order_ref":        (inv.get("sales_orders") or {}).get("order_number"),
         "items":            [
             {

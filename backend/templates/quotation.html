@@ -34,14 +34,13 @@
     {% endif %}
   </table>
 
-  {% set has_brand = items | selectattr("brand") | list | length > 0 %}
   <table class="cl-table">
     <colgroup>
-      <col style="width:26px"><col style="width:64px">{% if has_brand %}<col style="width:58px">{% endif %}<col><col style="width:30px"><col style="width:80px"><col style="width:84px"><col style="width:74px">
+      <col style="width:26px"><col style="width:70px"><col><col style="width:30px"><col style="width:80px"><col style="width:84px"><col style="width:74px">
     </colgroup>
     <thead>
       <tr>
-        <th>No.</th><th>Code</th>{% if has_brand %}<th>Brand</th>{% endif %}<th>Description</th><th>Qty</th><th>Unit Price<br>({{ currency_code }})</th><th>Total Price<br>({{ currency_code }})</th><th>Remark</th>
+        <th>No.</th><th>Code</th><th>Description</th><th>Qty</th><th>Unit Price<br>({{ currency_code }})</th><th>Total Price<br>({{ currency_code }})</th><th>Remark</th>
       </tr>
     </thead>
     <tbody>
@@ -49,15 +48,14 @@
       <tr>
         <td class="c">{{ loop.index }}</td>
         <td class="c">{{ item.sku or "" }}</td>
-        {% if has_brand %}<td class="c">{{ item.brand or "" }}</td>{% endif %}
-        <td>{{ item.description }}</td>
+        <td>{{ item.description }}{% if item.brand %} ({{ item.brand }}){% endif %}</td>
         <td class="c">{{ item.qty }}</td>
         <td class="n">{{ currency }}{{ "{:,.2f}".format(item.unit_price) }}</td>
         <td class="n">{{ currency }}{{ "{:,.2f}".format(item.qty * item.unit_price) }}</td>
         <td style="font-size:9px">{% for line in item.remark_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
       </tr>
       {% endfor %}
-      {% set span = 5 if has_brand else 4 %}
+      {% set span = 4 %}
       <tr class="cl-sum"><td></td><td colspan="{{ span }}">Total Amount ({{ currency_code }})</td><td class="n">{{ currency }}{{ "{:,.2f}".format(subtotal) }}</td><td></td></tr>
       {% if discount_amount and discount_amount > 0 %}
       <tr class="cl-sum"><td></td><td colspan="{{ span }}">Discount{% if discount_pct %} ({{ "%g"|format(discount_pct) }}%){% endif %}</td><td class="n">-{{ currency }}{{ "{:,.2f}".format(discount_amount) }}</td><td></td></tr>
@@ -89,6 +87,7 @@
       <td>
         Yours faithfully,
         <div class="sigspace">{% if signer and signer.image %}<img src="{{ signer.image }}" alt="">{% endif %}</div>
+        <div class="sigrule"></div>
         {% if signer %}<div>{{ signer.name }}</div>{% if signer.role %}<div>{{ signer.role }}</div>{% endif %}{% endif %}
         <div>{{ org.name }}</div>
       </td>

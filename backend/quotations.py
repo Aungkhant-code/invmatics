@@ -660,6 +660,15 @@ STATUS_LABELS = {
 }
 
 
+def _pretty_date(v) -> str:
+    """2026-12-21 -> 21 Dec 2026 (same as the on-screen preview)."""
+    try:
+        d = date.fromisoformat(str(v)[:10])
+        return f"{d.day} {d:%b %Y}"
+    except Exception:
+        return str(v or "")
+
+
 def _pdf_items(items: list) -> list:
     out = []
     for i in items:
@@ -728,8 +737,8 @@ async def get_quotation_pdf(
         "currency_code":    (org.get("currency") or "USD").upper(),
         "doc_number":       q["quote_number"],
         "version":          q["version"],
-        "quote_date":       q["quote_date"],
-        "valid_until":      q["valid_until"],
+        "quote_date":       _pretty_date(q["quote_date"]),
+        "valid_until":      _pretty_date(q["valid_until"]),
         "project_name":     q.get("project_name"),
         "prepared_by":      q.get("author_name"),
         "signer":           {"name": q.get("signer_name"), "role": q.get("signer_role"),

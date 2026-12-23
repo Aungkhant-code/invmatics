@@ -42,9 +42,8 @@ export default function QuotePaper({ org, q }) {
   const rows = q.lines.filter(l => l.code || l.description);
 
   const addrs = [o.address, ...String(o.extra_addresses || '').split('\n')].map(s => (s || '').trim()).filter(Boolean);
-  const hasBrand = rows.some(l => l.brand);
-  const span = hasBrand ? 5 : 4;
-  const cols = hasBrand ? 8 : 7;
+  const span = 4;
+  const cols = 7;
 
   return (
     <div className="qp-fit" ref={boxRef} style={{ height: fit.height || undefined }}>
@@ -83,7 +82,6 @@ export default function QuotePaper({ org, q }) {
             <tr>
               <th style={{ width: 28 }}>No.</th>
               <th style={{ width: 80 }}>Code</th>
-              {hasBrand && <th style={{ width: 70 }}>Brand</th>}
               <th>Description</th>
               <th style={{ width: 36 }}>Qty</th>
               <th style={{ width: 94 }}>Unit Price<br />({cur})</th>
@@ -97,8 +95,7 @@ export default function QuotePaper({ org, q }) {
               <tr key={i}>
                 <td className="c">{i + 1}</td>
                 <td className="c">{l.code}</td>
-                {hasBrand && <td className="c">{l.brand}</td>}
-                <td>{l.description}</td>
+                <td>{l.description}{l.brand ? ` (${l.brand})` : ''}</td>
                 <td className="c">{Number(l.qty) || 0}</td>
                 <td className="n">{mny(l.unit_price)}</td>
                 <td className="n">{mny((Number(l.qty) || 0) * (Number(l.unit_price) || 0))}</td>
@@ -135,6 +132,7 @@ export default function QuotePaper({ org, q }) {
           <div>
             Yours faithfully,
             <div className="qc-sigspace">{q.signerImage && <img src={q.signerImage} alt="" />}</div>
+            <div className="qc-rule" />
             {q.signerName && <div>{q.signerName}</div>}
             {q.signerRole && <div>{q.signerRole}</div>}
             <div>{o.name || ''}</div>

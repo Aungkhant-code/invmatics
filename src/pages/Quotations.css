@@ -220,3 +220,5 @@
 .qc-table tr.grand td { border-top: 2px solid #000; border-bottom: none; }
 .qc-table tr.grand td:first-child, .qc-table tr.grand td:last-child { border-top-color: transparent; }
 .qc-name { font-size: 17px; font-weight: 700; margin-bottom: 2px; }
+.qc-rule { border-bottom: 1px solid #000; width: 78%; margin-bottom: 4px; }
+.qc-info td.k, .qc-info td.r { white-space: nowrap; }
