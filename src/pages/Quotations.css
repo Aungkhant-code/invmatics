@@ -206,3 +206,16 @@
 .qc-line { border-bottom: 1px solid #000; height: 56px; }
 .qc-cap { font-size: 10px; margin-top: 4px; }
 .qc-foot { margin-top: 22px; text-align: center; font-size: 10px; }
+
+/* Lighter table + header rule, no heavy boxes */
+.qc-head { border: none; border-bottom: 2px solid #000; }
+.qc-head td { padding: 4px 12px 10px; }
+.qc-head td:first-child { padding-left: 0; }
+.qc-table { border: none; }
+.qc-table th { background: #0f172a; color: #fff; border: none; text-decoration: none; text-transform: uppercase; letter-spacing: .06em; font-size: 9.5px; padding: 7px 5px; }
+.qc-table td { border: none; border-bottom: 1px solid #e5e7eb; }
+.qc-table tr.sum td { text-align: right; padding-right: 14px; }
+.qc-table tr.sum td.n { padding-right: 6px; }
+.qc-table tr.sum td:first-child, .qc-table tr.sum td:last-child { border-bottom-color: transparent; }
+.qc-table tr.grand td { border-top: 2px solid #000; border-bottom: none; }
+.qc-table tr.grand td:first-child, .qc-table tr.grand td:last-child { border-top-color: transparent; }

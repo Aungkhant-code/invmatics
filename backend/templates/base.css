@@ -505,3 +505,17 @@ table.cl-sign { width: 100%; border-collapse: collapse; margin-top: 22px; }
 .cl-sign .accept .line { border-bottom: 1px solid #000; height: 54px; margin-top: 0; }
 .cl-sign .accept .cap { font-size: 9px; margin-top: 4px; }
 .cl-foot { margin-top: 22px; text-align: center; font-size: 9px; }
+
+/* ── Classic layout: lighter table + header rule (no heavy boxes) ──────────── */
+table.cl-head { border: none; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 14px; }
+.cl-head td { padding: 4px 10px 10px; }
+.cl-head td:first-child { padding-left: 0; }
+
+table.cl-table { border: none; }
+.cl-table th { background: #0F172A; color: #fff; border: none; text-decoration: none; text-transform: uppercase; letter-spacing: .6px; font-size: 8.5px; padding: 7px 6px; }
+.cl-table td { border: none; border-bottom: 1px solid #E5E7EB; padding: 7px 6px; }
+.cl-table tr.cl-sum td { border-bottom: 1px solid #E5E7EB; text-align: right; padding-right: 14px; }
+.cl-table tr.cl-sum td.n { text-align: right; padding-right: 6px; }
+.cl-table tr.cl-sum td:first-child, .cl-table tr.cl-sum td:last-child { border-bottom-color: transparent; }
+.cl-table tr.cl-grand td { border-top: 2px solid #000; border-bottom: none; }
+.cl-table tr.cl-grand td:first-child, .cl-table tr.cl-grand td:last-child { border-top-color: transparent; }
