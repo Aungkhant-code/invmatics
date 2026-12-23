@@ -15,7 +15,7 @@ import './Quotations.css';
 
 let _k = 0;
 const blankLine = () => ({ key: ++_k, product_id: '', code: '', description: '', qty: '1', unit_price: '', remark: '', show_stock: true });
-const blankForm = () => ({ customer_id: '', signer_id: '', terms_excluded: [], valid_days: '30', discMode: '0', discOther: '', vat: true, notes: '', revision_note: '', lines: [blankLine()] });
+const blankForm = () => ({ customer_id: '', signer_id: '', terms_excluded: [], valid_days: '30', validMode: '', discMode: '0', discOther: '', vat: true, notes: '', revision_note: '', lines: [blankLine()] });
 const money = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function QuotationCreate({ onNavigate, role }) {
@@ -57,6 +57,7 @@ export default function QuotationCreate({ onNavigate, role }) {
       signer_id: q.signer_id || '',
       terms_excluded: q.terms_excluded || [],
       valid_days: String(days),
+      validMode: [15, 30, 45, 60].includes(days) ? '' : 'other',
       discMode: pct === 0 ? '0' : DISCOUNTS.includes(pct) ? String(pct) : 'other',
       discOther: DISCOUNTS.includes(pct) || pct === 0 ? '' : String(pct),
       vat: Number(q.tax_rate) > 0,
@@ -66,7 +67,7 @@ export default function QuotationCreate({ onNavigate, role }) {
         key: ++_k, product_id: i.product_id || '',
         code: i.sku || prods.find(p => p.id === i.product_id)?.sku || '',
         description: i.description, qty: String(i.qty), unit_price: String(i.unit_price),
-        remark: i.remark || '', show_stock: i.show_stock !== false,
+        remark: i.remark || '', show_stock: i.show_stock !== false, brand: i.brand || '',
       })),
     });
   };
@@ -152,6 +153,7 @@ export default function QuotationCreate({ onNavigate, role }) {
       code: l.code, description: l.description, qty: l.qty, unit_price: l.unit_price,
       stock_note: l.product_id ? stockNote(byId.get(l.product_id), l.qty) : '',
       remark: l.remark, show_stock: l.show_stock,
+      brand: (l.product_id && byId.get(l.product_id)?.brand) || l.brand || '',
     })),
     discountPct: pct, vat: f.vat, taxRate: tax.rate, taxLabel: tax.label, currencyDisplay: curMode, notes: f.notes,
     signerName: shownName, signerRole: shownTitle,
@@ -320,9 +322,16 @@ export default function QuotationCreate({ onNavigate, role }) {
               <div className="im-field"><label>Date</label><div className="qt-ro">{date}</div></div>
               <div className="im-field">
                 <label htmlFor="qt-valid">Valid for</label>
-                <select id="qt-valid" value={f.valid_days} disabled={locked} onChange={e => set({ valid_days: e.target.value })}>
+                <select id="qt-valid" value={f.validMode === 'other' ? 'other' : f.valid_days} disabled={locked}
+                  onChange={e => (e.target.value === 'other' ? set({ validMode: 'other' }) : set({ validMode: '', valid_days: e.target.value }))}>
                   {[15, 30, 45, 60].map(n => <option key={n} value={n}>{n} days</option>)}
+                  <option value="other">Other…</option>
                 </select>
+                {f.validMode === 'other' && (
+                  <input type="number" min="1" max="365" step="1" aria-label="Number of days the quotation is valid" value={f.valid_days}
+                    disabled={locked} placeholder="Number of days" style={{ marginTop: 6 }}
+                    onChange={e => set({ valid_days: e.target.value.replace(/[^0-9]/g, '').slice(0, 3) })} />
+                )}
               </div>
               <div className="im-field"><label>Valid until</label><div className="qt-ro">{preview.validUntil}</div></div>
               <div className="im-field"><label>Author</label><div className="qt-ro">{author?.name || '—'}</div></div>

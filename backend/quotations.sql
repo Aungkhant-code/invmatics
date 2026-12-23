@@ -76,3 +76,8 @@ alter table quotation_terms    enable row level security;
 
 -- Saved signature image (PNG data URL) printed above a person's name on finalized quotations and sent invoices
 alter table users add column if not exists sign_image text;
+
+-- Brand shown in its own column on quotations; extra company addresses printed in the document header
+alter table products add column if not exists brand text;
+alter table quotation_items add column if not exists brand text;
+alter table organisations add column if not exists extra_addresses text;

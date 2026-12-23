@@ -458,3 +458,50 @@ table.doc-table tbody tr:nth-child(even) { background: #FAFBFC; }
 
 /* Totals values line up under the Total column (Remark column is 70px + 10px cell padding) */
 .doc-totals-aligned .doc-total-row { padding-right: 80px; }
+
+/* ── Classic layout (quotations, invoices): serif, black, boxed ───────────── */
+.doc-classic { font-family: 'Liberation Serif', 'Times New Roman', 'DejaVu Serif', serif; color: #000; font-size: 10.5px; }
+.doc-classic .doc-stamp { color: #000; }
+
+table.cl-head { width: 100%; border-collapse: collapse; border: 2px solid #000; margin-bottom: 12px; }
+.cl-head td { padding: 8px 10px; vertical-align: middle; }
+.cl-logo { width: 150px; }
+.cl-logo img { max-height: 58px; max-width: 135px; width: auto; height: auto; }
+.cl-logo-name { font-size: 14px; font-weight: 700; }
+.cl-addr { text-align: center; font-size: 10px; line-height: 1.7; }
+.cl-contact { font-weight: 700; }
+
+.cl-titlebar { position: relative; text-align: center; margin: 4px 0 14px; }
+.cl-title { font-size: 19px; font-weight: 700; text-decoration: underline; }
+.cl-titlebar .doc-status { position: absolute; right: 0; top: 2px; border-radius: 0; background: none; color: #000; border: 1px solid #000; }
+
+table.cl-info { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+.cl-info td { padding: 2px 0; font-size: 9.5px; font-weight: 700; vertical-align: top; }
+.cl-info td.k { width: 82px; }
+.cl-info td.r { width: 74px; padding-left: 26px; }
+.cl-info td.sp { width: 28%; }
+
+table.cl-table { width: 100%; border-collapse: collapse; border: 2px solid #000; margin-bottom: 0; }
+.cl-table th { border: 1px solid #000; padding: 6px 5px; font-size: 10px; font-weight: 700; text-decoration: underline; text-align: center; }
+.cl-table td { border: 1px solid #000; padding: 6px 6px; font-size: 10px; vertical-align: middle; }
+.cl-table td.c { text-align: center; }
+.cl-table td.n { text-align: right; white-space: nowrap; }
+.cl-table td.d { font-weight: 700; }
+.cl-table tr.cl-sum td { text-align: center; font-weight: 700; font-size: 10.5px; padding: 5px 6px; }
+.cl-table tr.cl-sum td.n { text-align: right; }
+.cl-table tr.cl-grand td { font-size: 11.5px; border-top: 2px solid #000; }
+.cl-table td.blank { border-top-color: #000; }
+
+.cl-terms-bar { background: #d9d9d9; font-weight: 700; font-style: italic; padding: 2px 4px; margin-top: 3px; font-size: 10.5px; }
+.cl-terms { margin: 6px 0 0 0; padding: 0 0 0 18px; font-size: 10px; line-height: 1.65; }
+.cl-note { color: #d00000; font-weight: 700; font-style: italic; margin-top: 8px; font-size: 10px; }
+.cl-closing { font-style: italic; margin-top: 16px; font-size: 10px; line-height: 1.6; }
+
+table.cl-sign { width: 100%; border-collapse: collapse; margin-top: 22px; }
+.cl-sign td { vertical-align: top; font-size: 10px; width: 50%; }
+.cl-sign .sigspace { position: relative; height: 54px; }
+.cl-sign .sigspace img { position: absolute; left: 4px; bottom: 4px; max-height: 50px; max-width: 170px; }
+.cl-sign .accept { text-align: center; padding-left: 40px; }
+.cl-sign .accept .line { border-bottom: 1px solid #000; height: 54px; margin-top: 0; }
+.cl-sign .accept .cap { font-size: 9px; margin-top: 4px; }
+.cl-foot { margin-top: 22px; text-align: center; font-size: 9px; }

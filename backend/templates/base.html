@@ -7,8 +7,26 @@
   {% block extra_style %}{% endblock %}
 </head>
 <body>
-<div class="doc">
+<div class="doc{% if title_below %} doc-classic{% endif %}">
 
+  {% if title_below %}
+  <!-- Classic boxed header (quotations, invoices) -->
+  <table class="cl-head"><tr>
+    <td class="cl-logo">
+      {% if org.logo %}<img src="{{ org.logo }}" alt="">{% else %}<div class="cl-logo-name">{{ org.name }}</div>{% endif %}
+    </td>
+    <td class="cl-addr">
+      {% for a in (org.addresses or ([org.address] if org.address and org.address != 'None' else [])) %}<div>{{ a }}</div>{% endfor %}
+      {% if org.phone or org.email %}<div class="cl-contact">{% if org.phone %}Contact No. {{ org.phone }}{% endif %}{% if org.phone and org.email %} &nbsp;|&nbsp; {% endif %}{% if org.email %}{{ org.email }}{% endif %}</div>{% endif %}
+      {% if org.tax_id %}<div>Tax ID : {{ org.tax_id }}</div>{% endif %}
+    </td>
+  </tr></table>
+
+  <div class="cl-titlebar">
+    <div class="cl-title">{{ doc_title|title }}</div>
+    {% if doc_status %}<span class="doc-status status-{{ doc_status_class }}">{{ doc_status }}</span>{% endif %}
+  </div>
+  {% else %}
   <!-- Header – shared across all document types -->
   <div class="doc-header{% if title_below %} doc-header-center{% endif %}">
     <div>
@@ -50,6 +68,7 @@
     </div>
     {% if doc_status %}<span class="doc-status status-{{ doc_status_class }}">{{ doc_status }}</span>{% endif %}
   </div>
+  {% endif %}
   {% endif %}
 
   {% block content %}{% endblock %}

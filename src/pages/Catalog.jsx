@@ -10,7 +10,7 @@ import { CurrencyInput } from '../components/shared/Pickers';
 import { downloadCsv, stamp } from '../lib/exportCsv';
 
 const EMPTY_FORM = {
-  name: '', sku: '', unit: 'unit', description: '',
+  name: '', sku: '', brand: '', unit: 'unit', description: '',
   cost_price: '', selling_price: '', currency: '', reorder_point: '', reorder_qty: '',
   qty_on_hand: '',
 };
@@ -54,7 +54,7 @@ export default function Catalog() {
   const openAdd = () => { setForm(EMPTY_FORM); setEditId(null); setStartQty(0); setShowModal(true); };
   const openEdit = (p) => {
     setForm({
-      name: p.name, sku: p.sku, unit: p.unit || 'unit',
+      name: p.name, sku: p.sku, brand: p.brand || '', unit: p.unit || 'unit',
       description: p.description || '',
       cost_price: p.cost_price, selling_price: p.selling_price, currency: p.currency || '',
       reorder_point: p.reorder_point, reorder_qty: p.reorder_qty,
@@ -76,6 +76,7 @@ export default function Catalog() {
         currency:      form.currency || baseCurrency(),
         reorder_point: parseInt(form.reorder_point)   || 0,
         reorder_qty:   parseInt(form.reorder_qty)     || 0,
+        brand:         (form.brand || '').trim() || (editId ? '' : undefined),
       };
       const saved = editId
         ? await api.put(`/products/${editId}`, body)
@@ -236,6 +237,10 @@ export default function Catalog() {
                 <div className="im-field">
                   <label>SKU *</label>
                   <input value={form.sku} onChange={e => setForm(f => ({ ...f, sku: e.target.value }))} />
+                </div>
+                <div className="im-field">
+                  <label>Brand</label>
+                  <input value={form.brand} placeholder="Shown on quotations" onChange={e => setForm(f => ({ ...f, brand: e.target.value }))} />
                 </div>
                 <div className="im-field">
                   <label>Unit</label>

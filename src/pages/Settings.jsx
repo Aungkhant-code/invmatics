@@ -30,7 +30,7 @@ const ALERTS = [
   ['notify_payment_received', 'Payments received',  'When a payment is recorded against an invoice'],
 ];
 
-const ORG_COMPANY = ['name', 'tax_id', 'phone', 'email', 'website', 'address', 'country', 'currency', 'timezone'];
+const ORG_COMPANY = ['name', 'tax_id', 'phone', 'email', 'website', 'address', 'extra_addresses', 'country', 'currency', 'timezone'];
 const ORG_BANK    = ['bank_name', 'bank_account_name', 'bank_account_no'];
 
 const pick = (obj, keys) => Object.fromEntries(keys.map(k => [k, obj?.[k] ?? '']));
@@ -275,6 +275,13 @@ export default function Settings() {
               {text('email', 'Email', { type: 'email' })}
               {text('website', 'Website')}
               {text('address', 'Address', {}, true)}
+              <div className="im-field span-2">
+                <label>More addresses <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>optional</span></label>
+                <textarea rows={3} value={draft.company.extra_addresses} disabled={!canEdit}
+                  placeholder={'One address per line, for example:\nSingapore : Blk 60 Strathmore Avenue #02-75, Singapore 141060'}
+                  onChange={e => set('extra_addresses', e.target.value)} />
+                <small style={{ color: 'var(--text-muted)' }}>Printed under your main address in the header of quotations and invoices.</small>
+              </div>
               {select('country', 'Country', withCurrent(COUNTRIES.map(c => c[0]), draft.company.country).map(
                 code => COUNTRIES.find(c => c[0] === code) || [code, code]))}
               <div className="im-field">

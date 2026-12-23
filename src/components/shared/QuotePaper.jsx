@@ -11,7 +11,6 @@ const day = (iso) => {
   const d = new Date(`${String(iso).slice(0, 10)}T12:00:00`);
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 };
-const initials = (name) => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
 export default function QuotePaper({ org, q }) {
   const boxRef = useRef(null);
@@ -42,115 +41,109 @@ export default function QuotePaper({ org, q }) {
   const mny = (n) => `${cp}${money(n)}`;
   const rows = q.lines.filter(l => l.code || l.description);
 
+  const addrs = [o.address, ...String(o.extra_addresses || '').split('\n')].map(s => (s || '').trim()).filter(Boolean);
+  const hasBrand = rows.some(l => l.brand);
+  const span = hasBrand ? 5 : 4;
+  const cols = hasBrand ? 8 : 7;
+
   return (
     <div className="qp-fit" ref={boxRef} style={{ height: fit.height || undefined }}>
-      <div className="qp-paper" ref={paperRef} style={{ transform: `scale(${fit.scale})` }}>
-        <div className="qp-top">
-          <div className="qp-co">
-            {o.logo_url
-              ? <img className="qp-logo-img" src={o.logo_url} alt="" />
-              : <div className="qp-logo">{initials(o.name)}</div>}
-            <div>
-              <h3>{o.name || 'Your company'}</h3>
-              <p>
-                {o.address && <>{o.address}<br /></>}
-                {[o.phone && `Tel ${o.phone}`, o.email].filter(Boolean).join(' · ')}
-                {o.tax_id && <><br />Tax ID {o.tax_id}</>}
-              </p>
-            </div>
-          </div>
+      <div className="qp-paper qc" ref={paperRef} style={{ transform: `scale(${fit.scale})` }}>
+        <table className="qc-head"><tbody><tr>
+          <td className="qc-logo">
+            {o.logo_url ? <img src={o.logo_url} alt="" /> : <b>{o.name || 'Your company'}</b>}
+          </td>
+          <td className="qc-addr">
+            {addrs.map((a, k) => <div key={k}>{a}</div>)}
+            {(o.phone || o.email) && <div className="qc-b">{[o.phone && `Contact No. ${o.phone}`, o.email].filter(Boolean).join('  |  ')}</div>}
+            {o.tax_id && <div>Tax ID : {o.tax_id}</div>}
+          </td>
+        </tr></tbody></table>
+
+        <div className="qc-titlebar">
+          <div className="qc-title">Quotation</div>
+          {q.stamp && <span className="qc-stamp">{q.stamp}</span>}
         </div>
 
-        <div className="qp-titlebar">
-          <div>
-            <h3>QUOTATION</h3>
-            <span className="qp-num">{q.number || 'Assigned on save'}</span>
-          </div>
-          {q.stamp && <span className={`qp-stamp ${q.stamp.toLowerCase()}`}>{q.stamp}</span>}
-        </div>
+        <table className="qc-info"><tbody>
+          <tr><td className="k">Attention</td><td>: {c ? (c.contact_name || c.name) : ''}</td><td className="sp" /><td className="r">Ref. No.</td><td>: {q.number || 'Assigned on save'}</td></tr>
+          <tr><td className="k">Company</td><td>: {c?.name || ''}</td><td /><td className="r">Date</td><td>: {day(q.date)}</td></tr>
+          <tr><td className="k">Contact No.</td><td>: {c ? ([c.phone, c.email].filter(Boolean).join('  |  ') || '-') : ''}</td><td /><td className="r">Valid until</td><td>: {day(q.validUntil)}</td></tr>
+          <tr><td className="k">Address</td><td>: {c ? (c.address || '-') : ''}</td><td /><td className="r">Currency</td><td>: {cur}</td></tr>
+          {(c?.tax_id || (q.version || 1) > 1) && (
+            <tr><td className="k">{c?.tax_id ? 'Tax ID' : ''}</td><td>{c?.tax_id ? `: ${c.tax_id}` : ''}</td><td /><td className="r">{(q.version || 1) > 1 ? 'Version' : ''}</td><td>{(q.version || 1) > 1 ? `: ${q.version}` : ''}</td></tr>
+          )}
+        </tbody></table>
+        {!c && <p className="qp-faint" style={{ margin: '0 0 8px' }}>Choose a customer to fill in these details.</p>}
 
-        <div className="qp-party">
-          <div>
-            <div className="qp-k">Quotation for</div>
-            {c ? (
-              <>
-                <b>{c.name}</b>
-                <p>
-                  {c.contact_name && <>Attn: {c.contact_name}<br /></>}
-                  {c.address && <>{c.address}<br /></>}
-                  {[c.phone && `Tel ${c.phone}`, c.email].filter(Boolean).join(' · ')}
-                  {c.tax_id && <><br />Tax ID {c.tax_id}</>}
-                </p>
-              </>
-            ) : <p className="qp-faint">Choose a customer to fill in these details.</p>}
-          </div>
-          <div>
-            <div className="qp-k">Details</div>
-            <p>Date: {day(q.date)}<br />Valid until: {day(q.validUntil)}<br />Version: {q.version || 1}<br />Currency: {cur}<br />Prices exclude shipping</p>
-          </div>
-        </div>
-
-        <table className="qp-tbl">
+        <table className="qc-table">
           <thead>
             <tr>
-              <th className="c" style={{ width: 30 }}>No.</th>
-              <th style={{ width: 78 }}>Code</th>
+              <th style={{ width: 28 }}>No.</th>
+              <th style={{ width: 80 }}>Code</th>
+              {hasBrand && <th style={{ width: 70 }}>Brand</th>}
               <th>Description</th>
-              <th className="r" style={{ width: 40 }}>Qty</th>
-              <th className="r" style={{ width: 92 }}>Unit price</th>
-              <th className="r" style={{ width: 100 }}>Amount</th>
-              <th style={{ width: 118 }}>Remark</th>
+              <th style={{ width: 36 }}>Qty</th>
+              <th style={{ width: 94 }}>Unit Price<br />({cur})</th>
+              <th style={{ width: 98 }}>Total Price<br />({cur})</th>
+              <th style={{ width: 84 }}>Remark</th>
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && <tr><td className="empty" colSpan={7}>No items yet</td></tr>}
+            {rows.length === 0 && <tr><td className="empty" colSpan={cols}>No items yet</td></tr>}
             {rows.map((l, i) => (
               <tr key={i}>
                 <td className="c">{i + 1}</td>
-                <td className="mono">{l.code}</td>
+                <td className="c">{l.code}</td>
+                {hasBrand && <td className="c">{l.brand}</td>}
                 <td>{l.description}</td>
-                <td className="r">{Number(l.qty) || 0}</td>
-                <td className="r nw">{mny(l.unit_price)}</td>
-                <td className="r nw">{mny((Number(l.qty) || 0) * (Number(l.unit_price) || 0))}</td>
-                <td>
+                <td className="c">{Number(l.qty) || 0}</td>
+                <td className="n">{mny(l.unit_price)}</td>
+                <td className="n">{mny((Number(l.qty) || 0) * (Number(l.unit_price) || 0))}</td>
+                <td className="sm">
                   {l.show_stock !== false && l.stock_note && <div>{l.stock_note}</div>}
                   {l.remark && <div>{l.remark}</div>}
                 </td>
               </tr>
             ))}
+            <tr className="sum"><td /><td colSpan={span}>Total Amount ({cur})</td><td className="n">{mny(t.gross)}</td><td /></tr>
+            {q.discountPct > 0 && <>
+              <tr className="sum"><td /><td colSpan={span}>Discount ({q.discountPct}%)</td><td className="n">−{mny(t.disc)}</td><td /></tr>
+              <tr className="sum"><td /><td colSpan={span}>After Discount</td><td className="n">{mny(t.after)}</td><td /></tr>
+            </>}
+            {q.vat && <tr className="sum"><td /><td colSpan={span}>{taxName} ({q.taxRate}%)</td><td className="n">{mny(t.tax)}</td><td /></tr>}
+            <tr className="sum grand"><td /><td colSpan={span}>Grand Total Amount ({cur})</td><td className="n">{mny(t.total)}</td><td /></tr>
           </tbody>
         </table>
 
-        <div className="qp-sum">
-          <div>{q.notes && <><div className="qp-k">Remarks</div><p className="qp-note">{q.notes}</p></>}</div>
-          <div className="qp-t">
-            <div><span>Subtotal</span><span>{mny(t.gross)}</span></div>
-            {q.discountPct > 0 && <>
-              <div><span>Discount ({q.discountPct}%)</span><span>−{mny(t.disc)}</span></div>
-              <div><span>After discount</span><span>{mny(t.after)}</span></div>
-            </>}
-            {q.vat && <div><span>{taxName} {q.taxRate}%</span><span>{mny(t.tax)}</span></div>}
-            <div className="g"><span>Grand total</span><span>{mny(t.total)}</span></div>
-          </div>
-        </div>
-
         {q.terms?.length > 0 && (
-          <div className="qp-box">
-            <div className="qp-k">Terms and conditions:</div>
-            <ol>{q.terms.map((x, i) => <li key={i}>{x}</li>)}</ol>
-          </div>
+          <>
+            <div className="qc-bar">Terms and Condition:</div>
+            <ol className="qc-terms">{q.terms.map((x, i) => <li key={i}>{x}</li>)}</ol>
+          </>
         )}
+        {q.notes && <div className="qc-note">*** {q.notes}</div>}
 
-        <div className="qp-sign">
-          <div>
-            {q.signerImage && <img className="qp-sigimg" src={q.signerImage} alt="" />}
-            <b>{q.signerName || o.name || ''}</b>
-            {q.signerRole && <span>{q.signerRole}</span>}
-            <span>{o.name || ''}</span>
-          </div>
-          <div><b>&nbsp;</b>Customer acceptance (name, signature, date)</div>
+        <div className="qc-closing">
+          If you require any clarification on our offer above please do not hesitate to contact us.<br />
+          In the mean time, we thank you for opportunity to work with you and look forward to receiving your order soon.
         </div>
-        <div className="qp-foot">{o.name} · Thank you for your business</div>
+
+        <div className="qc-sign">
+          <div>
+            Yours faithfully,
+            <div className="qc-sigspace">{q.signerImage && <img src={q.signerImage} alt="" />}</div>
+            {q.signerName && <div>{q.signerName}</div>}
+            {q.signerRole && <div>{q.signerRole}</div>}
+            <div>{o.name || ''}</div>
+          </div>
+          <div className="qc-accept">
+            Accepted and confirmed by on behalf of<br />{c?.name || ''}
+            <div className="qc-line" />
+            <div className="qc-cap">Signature / Company Stamp / Date</div>
+          </div>
+        </div>
+        <div className="qc-foot">{o.name} · Thank you for your business</div>
       </div>
     </div>
   );

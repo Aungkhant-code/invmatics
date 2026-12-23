@@ -22,6 +22,7 @@ ORG_FIELDS = (
     "name, tax_id, phone, email, website, address, country, currency, timezone, "
     "bank_name, bank_account_no, bank_account_name, plan"
 )
+ORG_OPTIONAL = ["extra_addresses"]   # columns added later; reading falls back if they are not migrated yet
 INVOICING_FIELDS = "default_payment_terms, default_tax_rate, default_invoice_notes, tax_label, currency_display"
 NOTIFY_FIELDS = (
     "notify_low_stock, notify_out_of_stock, notify_new_order, "
@@ -55,6 +56,7 @@ class OrganisationUpdate(BaseModel):
     country:           Optional[str] = Field(None, max_length=2)
     currency:          Optional[str] = Field(None, max_length=10)
     timezone:          Optional[str] = Field(None, max_length=60)
+    extra_addresses:   Optional[str] = Field(None, max_length=1200)   # more company addresses, one per line
     bank_name:         Optional[str] = Field(None, max_length=100)
     bank_account_no:   Optional[str] = Field(None, max_length=50)
     bank_account_name: Optional[str] = Field(None, max_length=100)
@@ -163,7 +165,14 @@ async def get_settings(
     user:   dict = Depends(require_auth),
     client       = Depends(get_client),
 ):
-    org = _first(client.table("organisations").select(ORG_FIELDS).eq("id", user["org_id"]))
+    org = None
+    for extra in (ORG_OPTIONAL, []):
+        try:
+            org = _first(client.table("organisations").select(", ".join([ORG_FIELDS] + extra)).eq("id", user["org_id"]))
+            break
+        except Exception:
+            if not extra:
+                raise
     if not org:
         raise HTTPException(status_code=404, detail="Organisation not found")
 
@@ -209,7 +218,7 @@ async def update_organisation(
         raise HTTPException(status_code=404, detail="Organisation not found")
     if "name" in updates:
         push_org_name_to_clerk(str(user["org_id"]), res.data[0]["name"])
-    return {k: res.data[0].get(k) for k in ORG_FIELDS.replace(" ", "").split(",")}
+    return {k: res.data[0].get(k) for k in ORG_FIELDS.replace(" ", "").split(",") + ORG_OPTIONAL}
 
 
 @router.put("/settings/invoicing")

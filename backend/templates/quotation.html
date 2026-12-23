@@ -3,135 +3,98 @@
 
 {% block content %}
 
-  <!-- Quote to + quotation details -->
-  <div class="doc-meta">
-    <div>
-      <div class="doc-meta-label">Quote to</div>
-      <div class="doc-party-name">{{ customer.name }}</div>
-      <div class="doc-party-detail">
-        {% if customer.contact_name %}Attn: {{ customer.contact_name }}<br>{% endif %}
-        {{ customer.address }}<br>
-        {% if customer.phone %}Tel {{ customer.phone }}{% if customer.email %} · {{ customer.email }}{% endif %}<br>{% elif customer.email %}{{ customer.email }}<br>{% endif %}
-        {% if customer.tax_id %}Tax ID: {{ customer.tax_id }}{% endif %}
-      </div>
-    </div>
-    <div class="doc-details">
-      <div class="doc-detail-row">
-        <span class="doc-detail-label">Quote date</span>
-        <span class="doc-detail-val">{{ quote_date }}</span>
-      </div>
-      <div class="doc-detail-row">
-        <span class="doc-detail-label">Valid until</span>
-        <span class="doc-detail-val">{{ valid_until }}</span>
-      </div>
-      {% if version %}
-      <div class="doc-detail-row">
-        <span class="doc-detail-label">Version</span>
-        <span class="doc-detail-val">{{ version }}</span>
-      </div>
-      {% endif %}
-      <div class="doc-detail-row">
-        <span class="doc-detail-label">Currency</span>
-        <span class="doc-detail-val">{{ currency_code }}</span>
-      </div>
-      <div class="doc-detail-row">
-        <span class="doc-detail-label">Prices</span>
-        <span class="doc-detail-val">Exclude shipping</span>
-      </div>
-    </div>
-  </div>
+  <table class="cl-info">
+    <tr>
+      <td class="k">Attention</td><td>: {{ customer.contact_name or customer.name }}</td>
+      <td class="sp"></td>
+      <td class="r">Ref. No.</td><td>: {{ doc_number }}</td>
+    </tr>
+    <tr>
+      <td class="k">Company</td><td>: {{ customer.name }}</td><td></td>
+      <td class="r">Date</td><td>: {{ quote_date }}</td>
+    </tr>
+    <tr>
+      <td class="k">Contact No.</td><td>: {{ customer.phone or "-" }}{% if customer.email %} &nbsp;|&nbsp; {{ customer.email }}{% endif %}</td><td></td>
+      <td class="r">Valid until</td><td>: {{ valid_until }}</td>
+    </tr>
+    <tr>
+      <td class="k">Address</td><td>: {{ customer.address or "-" }}</td><td></td>
+      <td class="r">Currency</td><td>: {{ currency_code }}</td>
+    </tr>
+    {% if customer.tax_id or version and version > 1 %}
+    <tr>
+      <td class="k">{% if customer.tax_id %}Tax ID{% endif %}</td><td>{% if customer.tax_id %}: {{ customer.tax_id }}{% endif %}</td><td></td>
+      <td class="r">{% if version and version > 1 %}Version{% endif %}</td><td>{% if version and version > 1 %}: {{ version }}{% endif %}</td>
+    </tr>
+    {% endif %}
+  </table>
 
-  <!-- Line items -->
-  <table class="doc-table">
+  {% set has_brand = items | selectattr("brand") | list | length > 0 %}
+  <table class="cl-table">
+    <colgroup>
+      <col style="width:26px"><col style="width:64px">{% if has_brand %}<col style="width:58px">{% endif %}<col><col style="width:30px"><col style="width:80px"><col style="width:84px"><col style="width:74px">
+    </colgroup>
     <thead>
       <tr>
-        <th class="center" style="width:26px">No.</th>
-        <th style="width:70px">Code</th>
-        <th>Description</th>
-        <th class="center" style="width:30px">Qty</th>
-        <th class="num" style="width:82px">Unit price</th>
-        <th class="num" style="width:88px">Total</th>
-        <th style="width:70px">Remark</th>
+        <th>No.</th><th>Code</th>{% if has_brand %}<th>Brand</th>{% endif %}<th>Description</th><th>Qty</th><th>Unit Price<br>({{ currency_code }})</th><th>Total Price<br>({{ currency_code }})</th><th>Remark</th>
       </tr>
     </thead>
     <tbody>
       {% for item in items %}
       <tr>
-        <td class="center">{{ loop.index }}</td>
-        <td>{{ item.sku or "" }}</td>
-        <td class="item-name">{{ item.description }}</td>
-        <td class="center">{{ item.qty }}</td>
-        <td class="num" style="white-space:nowrap">{{ currency }}{{ "{:,.2f}".format(item.unit_price) }}</td>
-        <td class="num" style="white-space:nowrap">{{ currency }}{{ "{:,.2f}".format(item.qty * item.unit_price) }}</td>
-        <td style="font-size:9px; color:#374151">{% for line in item.remark_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+        <td class="c">{{ loop.index }}</td>
+        <td class="c">{{ item.sku or "" }}</td>
+        {% if has_brand %}<td class="c">{{ item.brand or "" }}</td>{% endif %}
+        <td>{{ item.description }}</td>
+        <td class="c">{{ item.qty }}</td>
+        <td class="n">{{ currency }}{{ "{:,.2f}".format(item.unit_price) }}</td>
+        <td class="n">{{ currency }}{{ "{:,.2f}".format(item.qty * item.unit_price) }}</td>
+        <td style="font-size:9px">{% for line in item.remark_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
       </tr>
       {% endfor %}
+      {% set span = 5 if has_brand else 4 %}
+      <tr class="cl-sum"><td></td><td colspan="{{ span }}">Total Amount ({{ currency_code }})</td><td class="n">{{ currency }}{{ "{:,.2f}".format(subtotal) }}</td><td></td></tr>
+      {% if discount_amount and discount_amount > 0 %}
+      <tr class="cl-sum"><td></td><td colspan="{{ span }}">Discount{% if discount_pct %} ({{ "%g"|format(discount_pct) }}%){% endif %}</td><td class="n">-{{ currency }}{{ "{:,.2f}".format(discount_amount) }}</td><td></td></tr>
+      <tr class="cl-sum"><td></td><td colspan="{{ span }}">After Discount</td><td class="n">{{ currency }}{{ "{:,.2f}".format(after_discount) }}</td><td></td></tr>
+      {% endif %}
+      {% if tax_rate and tax_rate > 0 %}
+      <tr class="cl-sum"><td></td><td colspan="{{ span }}">{{ tax_label or "VAT" }} ({{ "%g"|format(tax_rate) }}%)</td><td class="n">{{ currency }}{{ "{:,.2f}".format(tax_amount) }}</td><td></td></tr>
+      {% endif %}
+      <tr class="cl-sum cl-grand"><td></td><td colspan="{{ span }}">Grand Total Amount ({{ currency_code }})</td><td class="n">{{ currency }}{{ "{:,.2f}".format(total_amount) }}</td><td></td></tr>
     </tbody>
   </table>
 
-  <!-- Totals -->
-  <div class="doc-totals doc-totals-aligned">
-    <div class="doc-totals-table" style="width:330px">
-      <div class="doc-total-row">
-        <span>Subtotal</span>
-        <span>{{ currency }}{{ "{:,.2f}".format(subtotal) }}</span>
-      </div>
-      {% if discount_amount and discount_amount > 0 %}
-      <div class="doc-total-row">
-        <span>Discount{% if discount_pct %} ({{ "%g"|format(discount_pct) }}%){% endif %}</span>
-        <span>-{{ currency }}{{ "{:,.2f}".format(discount_amount) }}</span>
-      </div>
-      <div class="doc-total-row">
-        <span>After discount</span>
-        <span>{{ currency }}{{ "{:,.2f}".format(after_discount) }}</span>
-      </div>
-      {% endif %}
-      {% if tax_rate and tax_rate > 0 %}
-      <div class="doc-total-row">
-        <span>{{ tax_label or "VAT" }} ({{ "%g"|format(tax_rate) }}%)</span>
-        <span>{{ currency }}{{ "{:,.2f}".format(tax_amount) }}</span>
-      </div>
-      {% endif %}
-      <div class="doc-total-row grand">
-        <span>Grand total</span>
-        <span>{{ currency }}{{ "{:,.2f}".format(total_amount) }}</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Terms -->
-  <div class="doc-box">
-    <div class="doc-box-title">Terms &amp; conditions:</div>
-    <ol style="font-size:9.5px; color:#374151; line-height:1.7; margin:0; padding-left:16px;">
-      {% for clause in terms %}<li>{{ clause }}</li>{% endfor %}
-    </ol>
-  </div>
-
-  <!-- Notes -->
-  {% if notes %}
-  <div class="doc-notes">
-    <div class="doc-notes-label">Remarks</div>
-    {{ notes }}
-  </div>
+  {% if terms %}
+  <div class="cl-terms-bar">Terms and Condition:</div>
+  <ol class="cl-terms">
+    {% for clause in terms %}<li>{{ clause }}</li>{% endfor %}
+  </ol>
   {% endif %}
 
-  <!-- Acceptance signature -->
-  <div class="sig-grid">
-    <div class="sig-box">
-      <div class="sig-line">{% if signer and signer.image %}<img class="sig-img" src="{{ signer.image }}" alt="">{% endif %}</div>
-      <div class="sig-label">Authorised by – {% if signer %}{{ signer.name }}{% else %}{{ org.name }}{% endif %}</div>
-      {% if signer and signer.role %}<div class="sig-sub">{{ signer.role }}</div>{% endif %}
-      <div class="sig-sub">{{ org.name }}</div>
-    </div>
-    <div class="sig-box">
-      <div class="sig-line"></div>
-      <div class="sig-label">Accepted by – {{ customer.name }}</div>
-      <div class="sig-sub">Name, signature &amp; date – to confirm this order</div>
-    </div>
+  {% if notes %}<div class="cl-note">*** {{ notes }}</div>{% endif %}
+
+  <div class="cl-closing">
+    If you require any clarification on our offer above please do not hesitate to contact us.<br>
+    In the mean time, we thank you for opportunity to work with you and look forward to receiving your order soon.
   </div>
 
-  <div style="margin-top:22px; padding-top:10px; border-top:1px solid #E5E7EB; text-align:center; font-size:9px; color:#6B7280;">
-    {{ org.name }} &middot; Thank you for your business
-  </div>
+  <table class="cl-sign">
+    <tr>
+      <td>
+        Yours faithfully,
+        <div class="sigspace">{% if signer and signer.image %}<img src="{{ signer.image }}" alt="">{% endif %}</div>
+        {% if signer %}<div>{{ signer.name }}</div>{% if signer.role %}<div>{{ signer.role }}</div>{% endif %}{% endif %}
+        <div>{{ org.name }}</div>
+      </td>
+      <td class="accept">
+        Accepted and confirmed by on behalf of<br>{{ customer.name }}
+        <div class="line"></div>
+        <div class="cap">Signature / Company Stamp / Date</div>
+      </td>
+    </tr>
+  </table>
+
+  <div class="cl-foot">{{ org.name }} &middot; Thank you for your business</div>
 
 {% endblock %}

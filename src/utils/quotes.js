@@ -51,7 +51,7 @@ export function paperFrom(rec, terms, taxLabel = 'VAT', currencyDisplay = 'code'
     customer:    rec.customers || rec.customer || null,
     lines: items.map(i => ({
       code: i.sku, description: i.description, qty: i.qty, unit_price: i.unit_price,
-      stock_note: (i.stock_note || '').replace(/^Low stock: /, ''), remark: i.remark, show_stock: i.show_stock !== false,
+      brand: i.brand || '', stock_note: (i.stock_note || '').replace(/^Low stock: /, ''), remark: i.remark, show_stock: i.show_stock !== false,
     })),
     discountPct: Number(rec.discount_pct) || 0,
     vat:         Number(rec.tax_rate) > 0,

@@ -3,133 +3,85 @@
 
 {% block content %}
 
-  <!-- Bill to + invoice details -->
-  <div class="doc-meta">
-    <div>
-      <div class="doc-meta-label">Bill to</div>
-      <div class="doc-party-name">{{ customer.name }}</div>
-      <div class="doc-party-detail">
-        {{ customer.address }}<br>
-        {% if customer.tax_id %}Tax ID: {{ customer.tax_id }}<br>{% endif %}
-        {% if customer.contact_name %}Attn: {{ customer.contact_name }}{% endif %}
-      </div>
-    </div>
-    <div class="doc-details">
-      <div class="doc-detail-row">
-        <span class="doc-detail-label">Invoice date</span>
-        <span class="doc-detail-val">{{ invoice_date }}</span>
-      </div>
-      <div class="doc-detail-row">
-        <span class="doc-detail-label">Due date</span>
-        <span class="doc-detail-val">{{ due_date }}</span>
-      </div>
-      {% if order_ref %}
-      <div class="doc-detail-row">
-        <span class="doc-detail-label">Order ref</span>
-        <span class="doc-detail-val">{{ order_ref }}</span>
-      </div>
-      {% endif %}
-      {% if customer_ref %}
-      <div class="doc-detail-row">
-        <span class="doc-detail-label">Customer PO</span>
-        <span class="doc-detail-val">{{ customer_ref }}</span>
-      </div>
-      {% endif %}
-    </div>
-  </div>
+  <table class="cl-info">
+    <tr>
+      <td class="k">Bill to</td><td>: {{ customer.name }}</td>
+      <td class="sp"></td>
+      <td class="r">Invoice No.</td><td>: {{ doc_number }}</td>
+    </tr>
+    <tr>
+      <td class="k">Attention</td><td>: {{ customer.contact_name or "-" }}</td><td></td>
+      <td class="r">Date</td><td>: {{ invoice_date }}</td>
+    </tr>
+    <tr>
+      <td class="k">Contact No.</td><td>: {{ customer.phone or "-" }}</td><td></td>
+      <td class="r">Due date</td><td>: {{ due_date }}</td>
+    </tr>
+    <tr>
+      <td class="k">Address</td><td>: {{ customer.address or "-" }}</td><td></td>
+      <td class="r">{% if order_ref %}Order ref{% endif %}</td><td>{% if order_ref %}: {{ order_ref }}{% endif %}</td>
+    </tr>
+    {% if customer.tax_id or customer_ref %}
+    <tr>
+      <td class="k">{% if customer.tax_id %}Tax ID{% endif %}</td><td>{% if customer.tax_id %}: {{ customer.tax_id }}{% endif %}</td><td></td>
+      <td class="r">{% if customer_ref %}Customer PO{% endif %}</td><td>{% if customer_ref %}: {{ customer_ref }}{% endif %}</td>
+    </tr>
+    {% endif %}
+  </table>
 
-  <!-- Line items -->
-  <table class="doc-table">
+  <table class="cl-table">
+    <colgroup><col style="width:28px"><col><col style="width:40px"><col style="width:96px"><col style="width:100px"></colgroup>
     <thead>
-      <tr>
-        <th>Description</th>
-        <th class="center">Qty</th>
-        <th class="num">Unit price</th>
-        <th class="num">Total</th>
-      </tr>
+      <tr><th>No.</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Total Price</th></tr>
     </thead>
     <tbody>
       {% for item in items %}
       <tr>
-        <td class="item-name">{{ item.description }}</td>
-        <td class="center">{{ item.qty }}</td>
-        <td class="num">{{ currency }}{{ "{:,.2f}".format(item.unit_price) }}</td>
-        <td class="num">{{ currency }}{{ "{:,.2f}".format(item.qty * item.unit_price) }}</td>
+        <td class="c">{{ loop.index }}</td>
+        <td>{{ item.description }}</td>
+        <td class="c">{{ item.qty }}</td>
+        <td class="n">{{ currency }}{{ "{:,.2f}".format(item.unit_price) }}</td>
+        <td class="n">{{ currency }}{{ "{:,.2f}".format(item.qty * item.unit_price) }}</td>
       </tr>
       {% endfor %}
+      <tr class="cl-sum"><td></td><td colspan="3">Subtotal</td><td class="n">{{ currency }}{{ "{:,.2f}".format(subtotal) }}</td></tr>
+      {% if discount_amount and discount_amount > 0 %}
+      <tr class="cl-sum"><td></td><td colspan="3">Discount</td><td class="n">-{{ currency }}{{ "{:,.2f}".format(discount_amount) }}</td></tr>
+      {% endif %}
+      <tr class="cl-sum"><td></td><td colspan="3">{{ tax_label or "VAT" }} ({{ tax_rate }}%)</td><td class="n">{{ currency }}{{ "{:,.2f}".format(tax_amount) }}</td></tr>
+      {% if amount_paid and amount_paid > 0 %}
+      <tr class="cl-sum"><td></td><td colspan="3">Total Amount</td><td class="n">{{ currency }}{{ "{:,.2f}".format(total_amount) }}</td></tr>
+      <tr class="cl-sum"><td></td><td colspan="3">Amount Paid</td><td class="n">-{{ currency }}{{ "{:,.2f}".format(amount_paid) }}</td></tr>
+      <tr class="cl-sum cl-grand"><td></td><td colspan="3">Balance Due</td><td class="n">{{ currency }}{{ "{:,.2f}".format(total_amount - amount_paid) }}</td></tr>
+      {% else %}
+      <tr class="cl-sum cl-grand"><td></td><td colspan="3">Total Due</td><td class="n">{{ currency }}{{ "{:,.2f}".format(total_amount) }}</td></tr>
+      {% endif %}
     </tbody>
   </table>
 
-  <!-- Totals -->
-  <div class="doc-totals">
-    <div class="doc-totals-table">
-      <div class="doc-total-row">
-        <span>Subtotal</span>
-        <span>{{ currency }}{{ "{:,.2f}".format(subtotal) }}</span>
-      </div>
-      <div class="doc-total-row">
-        <span>{{ tax_label or "VAT" }} ({{ tax_rate }}%)</span>
-        <span>{{ currency }}{{ "{:,.2f}".format(tax_amount) }}</span>
-      </div>
-      {% if discount_amount and discount_amount > 0 %}
-      <div class="doc-total-row">
-        <span>Discount</span>
-        <span>-{{ currency }}{{ "{:,.2f}".format(discount_amount) }}</span>
-      </div>
-      {% endif %}
-      {% if amount_paid and amount_paid > 0 %}
-      <div class="doc-total-row">
-        <span>Amount paid</span>
-        <span>-{{ currency }}{{ "{:,.2f}".format(amount_paid) }}</span>
-      </div>
-      <div class="doc-total-row grand">
-        <span>Balance due</span>
-        <span>{{ currency }}{{ "{:,.2f}".format(total_amount - amount_paid) }}</span>
-      </div>
-      {% else %}
-      <div class="doc-total-row grand">
-        <span>Total due</span>
-        <span>{{ currency }}{{ "{:,.2f}".format(total_amount) }}</span>
-      </div>
-      {% endif %}
-    </div>
-  </div>
-
-  <!-- Payment details -->
   {% if bank_name or bank_account_no %}
-  <div class="doc-box">
-    <div class="doc-box-title">Payment details</div>
-    <div class="doc-box-grid">
-      {% if bank_name %}
-      <div class="doc-box-row"><span>Bank</span><span>{{ bank_name }}</span></div>
-      {% endif %}
-      {% if bank_account_no %}
-      <div class="doc-box-row"><span>Account</span><span>{{ bank_account_no }}</span></div>
-      {% endif %}
-      {% if bank_account_name %}
-      <div class="doc-box-row"><span>Name</span><span>{{ bank_account_name }}</span></div>
-      {% endif %}
-    </div>
-  </div>
+  <div class="cl-terms-bar">Payment Details:</div>
+  <table class="cl-info" style="margin-top:6px">
+    {% if bank_name %}<tr><td class="k" style="width:96px;font-weight:400">Bank</td><td style="font-weight:400">: {{ bank_name }}</td></tr>{% endif %}
+    {% if bank_account_no %}<tr><td class="k" style="width:96px;font-weight:400">Account No.</td><td style="font-weight:400">: {{ bank_account_no }}</td></tr>{% endif %}
+    {% if bank_account_name %}<tr><td class="k" style="width:96px;font-weight:400">Account Name</td><td style="font-weight:400">: {{ bank_account_name }}</td></tr>{% endif %}
+  </table>
   {% endif %}
 
-  <!-- Notes -->
-  {% if notes %}
-  <div class="doc-notes">
-    <div class="doc-notes-label">Notes</div>
-    {{ notes }}
-  </div>
-  {% endif %}
+  {% if notes %}<div class="cl-note">*** {{ notes }}</div>{% endif %}
 
-  {% if signer %}
-  <div class="sig-grid">
-    <div class="sig-box">
-      <div class="sig-line">{% if signer.image %}<img class="sig-img" src="{{ signer.image }}" alt="">{% endif %}</div>
-      <div class="sig-label">Issued by – {{ signer.name }}</div>
-      {% if signer.role %}<div class="sig-sub">{{ signer.role }}</div>{% endif %}
-      <div class="sig-sub">{{ org.name }}</div>
-    </div>
-  </div>
-  {% endif %}
+  <table class="cl-sign">
+    <tr>
+      <td>
+        Issued by,
+        <div class="sigspace">{% if signer and signer.image %}<img src="{{ signer.image }}" alt="">{% endif %}</div>
+        {% if signer %}<div>{{ signer.name }}</div>{% if signer.role %}<div>{{ signer.role }}</div>{% endif %}{% endif %}
+        <div>{{ org.name }}</div>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+
+  <div class="cl-foot">{{ org.name }} &middot; Thank you for your business</div>
 
 {% endblock %}

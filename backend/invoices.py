@@ -44,6 +44,7 @@ def _build_org_context(org: dict) -> dict:
     return {
         "name":              org.get("name", ""),
         "address":           org.get("address", ""),
+        "addresses":         [a for a in [org.get("address")] + (org.get("extra_addresses") or "").splitlines() if a and a.strip() and a != "None"],
         "tax_id":            org.get("tax_id"),
         "phone":             org.get("phone"),
         "email":             org.get("email"),

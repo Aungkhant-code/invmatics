@@ -24,6 +24,7 @@ class ProductCreate(BaseModel):
     name:          str
     sku:           str
     barcode:       Optional[str] = None
+    brand:         Optional[str] = None
     description:   Optional[str] = None
     unit:          Optional[str] = "unit"
     cost_price:    float = 0
@@ -40,6 +41,7 @@ class ProductUpdate(BaseModel):
     name:          Optional[str] = None
     sku:           Optional[str] = None
     barcode:       Optional[str] = None
+    brand:         Optional[str] = None
     description:   Optional[str] = None
     unit:          Optional[str] = None
     cost_price:    Optional[float] = None

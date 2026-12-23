@@ -83,12 +83,12 @@ def _stock_note(available: int, qty: int) -> str:
 
 
 def _products_by_id(org_id: str, ids: list) -> dict:
-    rows = (
-        db_admin.table("products")
-        .select("id, sku, name, selling_price, stock_levels(qty_on_hand, qty_reserved)")
-        .eq("org_id", org_id).in_("id", ids).execute().data
-    ) or []
-    return {p["id"]: p for p in rows}
+    cols = "id, sku, name, selling_price, stock_levels(qty_on_hand, qty_reserved)"
+    try:
+        rows = db_admin.table("products").select(cols.replace("name,", "name, brand,")).eq("org_id", org_id).in_("id", ids).execute().data
+    except Exception:       # products.brand not added yet (run quotations.sql)
+        rows = db_admin.table("products").select(cols).eq("org_id", org_id).in_("id", ids).execute().data
+    return {p["id"]: p for p in (rows or [])}
 
 
 class QLine(BaseModel):
@@ -130,6 +130,7 @@ def _resolve(org_id: str, body: QBody) -> tuple[list, dict]:
         rows.append({
             "product_id":  str(it.product_id),
             "sku":         p.get("sku"),
+            "brand":       (p.get("brand") or "").strip() or None,
             "description": (it.description or "").strip() or p["name"],
             "notes":       None,
             "qty":         it.qty,
@@ -201,7 +202,7 @@ def _snapshot(q: dict) -> dict:
         "terms":           q.get("terms") or [],
         "items": [{
             k: i.get(k) for k in
-            ("product_id", "sku", "description", "qty", "unit_price", "line_total",
+            ("product_id", "sku", "brand", "description", "qty", "unit_price", "line_total",
              "remark", "show_stock", "stock_note")
         } for i in q["quotation_items"]],
     }
@@ -209,9 +210,13 @@ def _snapshot(q: dict) -> dict:
 
 def _save_items(org_id: str, quotation_id: str, rows: list):
     db_admin.table("quotation_items").delete().eq("quotation_id", quotation_id).eq("org_id", org_id).execute()
-    db_admin.table("quotation_items").insert(
-        [{**r, "org_id": org_id, "quotation_id": quotation_id} for r in rows]
-    ).execute()
+    payload = [{**r, "org_id": org_id, "quotation_id": quotation_id} for r in rows]
+    try:
+        db_admin.table("quotation_items").insert(payload).execute()
+    except Exception as e:
+        if "brand" not in str(e):
+            raise
+        db_admin.table("quotation_items").insert([{k: v for k, v in r.items() if k != "brand"} for r in payload]).execute()
 
 
 # ================================================================
@@ -659,7 +664,7 @@ def _pdf_items(items: list) -> list:
         if i.get("remark"):
             lines.append(i["remark"])
         out.append({
-            "sku": i.get("sku"), "description": i["description"], "qty": i["qty"],
+            "sku": i.get("sku"), "brand": i.get("brand"), "description": i["description"], "qty": i["qty"],
             "unit_price": i["unit_price"], "remark_lines": lines,
         })
     return out
@@ -705,6 +710,7 @@ async def get_quotation_pdf(
     ctx = {
         "org": {
             "name": org.get("name", ""), "address": org.get("address", ""),
+            "addresses": [a for a in [org.get("address")] + (org.get("extra_addresses") or "").splitlines() if a and a.strip() and a != "None"],
             "tax_id": org.get("tax_id"), "phone": org.get("phone"),
             "email": org.get("email"), "logo": org.get("logo_url"),
         },
