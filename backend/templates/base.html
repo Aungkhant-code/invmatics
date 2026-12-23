@@ -13,9 +13,10 @@
   <!-- Classic boxed header (quotations, invoices) -->
   <table class="cl-head"><tr>
     <td class="cl-logo">
-      {% if org.logo %}<img src="{{ org.logo }}" alt="">{% else %}<div class="cl-logo-name">{{ org.name }}</div>{% endif %}
+      {% if org.logo %}<img src="{{ org.logo }}" alt="">{% endif %}
     </td>
     <td class="cl-addr">
+      <div class="cl-name">{{ org.name }}</div>
       {% for a in (org.addresses or ([org.address] if org.address and org.address != 'None' else [])) %}<div>{{ a }}</div>{% endfor %}
       {% if org.phone or org.email %}<div class="cl-contact">{% if org.phone %}Contact No. {{ org.phone }}{% endif %}{% if org.phone and org.email %} &nbsp;|&nbsp; {% endif %}{% if org.email %}{{ org.email }}{% endif %}</div>{% endif %}
       {% if org.tax_id %}<div>Tax ID : {{ org.tax_id }}</div>{% endif %}

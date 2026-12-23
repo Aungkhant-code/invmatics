@@ -21,6 +21,11 @@
       <td class="k">Address</td><td>: {{ customer.address or "-" }}</td><td></td>
       <td class="r">Currency</td><td>: {{ currency_code }}</td>
     </tr>
+    {% if project_name %}
+    <tr>
+      <td class="k">Project</td><td>: {{ project_name }}</td><td></td><td class="r"></td><td></td>
+    </tr>
+    {% endif %}
     {% if customer.tax_id or version and version > 1 %}
     <tr>
       <td class="k">{% if customer.tax_id %}Tax ID{% endif %}</td><td>{% if customer.tax_id %}: {{ customer.tax_id }}{% endif %}</td><td></td>

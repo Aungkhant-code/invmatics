@@ -81,3 +81,5 @@ alter table users add column if not exists sign_image text;
 alter table products add column if not exists brand text;
 alter table quotation_items add column if not exists brand text;
 alter table organisations add column if not exists extra_addresses text;
+-- Optional project name per quotation (one customer, several projects)
+alter table quotations add column if not exists project_name text;

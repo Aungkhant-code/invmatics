@@ -278,7 +278,7 @@ export default function Settings() {
               <div className="im-field span-2">
                 <label>More addresses <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>optional</span></label>
                 <textarea rows={3} value={draft.company.extra_addresses} disabled={!canEdit}
-                  placeholder={'One address per line, for example:\nSingapore : Blk 60 Strathmore Avenue #02-75, Singapore 141060'}
+                  placeholder={'One address per line, for example:\nBangkok : 88 Example Road, Pathum Wan, Bangkok 10330'}
                   onChange={e => set('extra_addresses', e.target.value)} />
                 <small style={{ color: 'var(--text-muted)' }}>Printed under your main address in the header of quotations and invoices.</small>
               </div>

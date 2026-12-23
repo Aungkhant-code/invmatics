@@ -15,7 +15,7 @@ import './Quotations.css';
 
 let _k = 0;
 const blankLine = () => ({ key: ++_k, product_id: '', code: '', description: '', qty: '1', unit_price: '', remark: '', show_stock: true });
-const blankForm = () => ({ customer_id: '', signer_id: '', terms_excluded: [], valid_days: '30', validMode: '', discMode: '0', discOther: '', vat: true, notes: '', revision_note: '', lines: [blankLine()] });
+const blankForm = () => ({ customer_id: '', signer_id: '', terms_excluded: [], valid_days: '30', validMode: '', discMode: '0', discOther: '', vat: true, notes: '', project_name: '', revision_note: '', lines: [blankLine()] });
 const money = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function QuotationCreate({ onNavigate, role }) {
@@ -62,6 +62,7 @@ export default function QuotationCreate({ onNavigate, role }) {
       discOther: DISCOUNTS.includes(pct) || pct === 0 ? '' : String(pct),
       vat: Number(q.tax_rate) > 0,
       notes: q.notes || '',
+      project_name: q.project_name || '',
       revision_note: q.revision_note || '',
       lines: (q.quotation_items || []).map(i => ({
         key: ++_k, product_id: i.product_id || '',
@@ -155,7 +156,7 @@ export default function QuotationCreate({ onNavigate, role }) {
       remark: l.remark, show_stock: l.show_stock,
       brand: (l.product_id && byId.get(l.product_id)?.brand) || l.brand || '',
     })),
-    discountPct: pct, vat: f.vat, taxRate: tax.rate, taxLabel: tax.label, currencyDisplay: curMode, notes: f.notes,
+    discountPct: pct, vat: f.vat, taxRate: tax.rate, taxLabel: tax.label, currencyDisplay: curMode, notes: f.notes, projectName: f.project_name,
     signerName: shownName, signerRole: shownTitle,
     signerImage: signer?.signature || rec?.signer_image || '', authorName: author?.name || '',
     terms: printTerms,
@@ -185,6 +186,7 @@ export default function QuotationCreate({ onNavigate, role }) {
     discount_pct: pct,
     vat: f.vat,
     notes: f.notes || null,
+    project_name: (f.project_name || '').trim(),
     revision_note: f.revision_note || null,
     items: f.lines.filter(l => l.product_id).map(l => ({
       product_id: l.product_id, description: l.description || null,
@@ -380,6 +382,14 @@ export default function QuotationCreate({ onNavigate, role }) {
               {locked
                 ? <div className="qt-ro">{customer?.name || rec?.customers?.name}</div>
                 : <SearchSelect value={f.customer_id} onChange={id => set({ customer_id: id })} options={cOptions} placeholder="Type to search customers" />}
+            </div>
+            <div className="im-field">
+              <label htmlFor="qt-project">Project name <span className="qt-opt">optional</span></label>
+              {locked
+                ? <div className="qt-ro">{rec?.project_name || '—'}</div>
+                : <input id="qt-project" value={f.project_name} maxLength={200} placeholder="For example: Riverside Tower, Phase 2"
+                    onChange={e => set({ project_name: e.target.value })} />}
+              <small style={{ color: 'var(--text-muted)' }}>For customers with more than one project. Printed under the customer details.</small>
             </div>
             {customer && (
               <div className="qt-cust">

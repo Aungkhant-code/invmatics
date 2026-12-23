@@ -51,9 +51,10 @@ export default function QuotePaper({ org, q }) {
       <div className="qp-paper qc" ref={paperRef} style={{ transform: `scale(${fit.scale})` }}>
         <table className="qc-head"><tbody><tr>
           <td className="qc-logo">
-            {o.logo_url ? <img src={o.logo_url} alt="" /> : <b>{o.name || 'Your company'}</b>}
+            {o.logo_url && <img src={o.logo_url} alt="" />}
           </td>
           <td className="qc-addr">
+            <div className="qc-name">{o.name || 'Your company'}</div>
             {addrs.map((a, k) => <div key={k}>{a}</div>)}
             {(o.phone || o.email) && <div className="qc-b">{[o.phone && `Contact No. ${o.phone}`, o.email].filter(Boolean).join('  |  ')}</div>}
             {o.tax_id && <div>Tax ID : {o.tax_id}</div>}
@@ -70,6 +71,7 @@ export default function QuotePaper({ org, q }) {
           <tr><td className="k">Company</td><td>: {c?.name || ''}</td><td /><td className="r">Date</td><td>: {day(q.date)}</td></tr>
           <tr><td className="k">Contact No.</td><td>: {c ? ([c.phone, c.email].filter(Boolean).join('  |  ') || '-') : ''}</td><td /><td className="r">Valid until</td><td>: {day(q.validUntil)}</td></tr>
           <tr><td className="k">Address</td><td>: {c ? (c.address || '-') : ''}</td><td /><td className="r">Currency</td><td>: {cur}</td></tr>
+          {q.projectName && <tr><td className="k">Project</td><td>: {q.projectName}</td><td /><td className="r" /><td /></tr>}
           {(c?.tax_id || (q.version || 1) > 1) && (
             <tr><td className="k">{c?.tax_id ? 'Tax ID' : ''}</td><td>{c?.tax_id ? `: ${c.tax_id}` : ''}</td><td /><td className="r">{(q.version || 1) > 1 ? 'Version' : ''}</td><td>{(q.version || 1) > 1 ? `: ${q.version}` : ''}</td></tr>
           )}

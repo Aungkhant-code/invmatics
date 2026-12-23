@@ -519,3 +519,4 @@ table.cl-table { border: none; }
 .cl-table tr.cl-sum td:first-child, .cl-table tr.cl-sum td:last-child { border-bottom-color: transparent; }
 .cl-table tr.cl-grand td { border-top: 2px solid #000; border-bottom: none; }
 .cl-table tr.cl-grand td:first-child, .cl-table tr.cl-grand td:last-child { border-top-color: transparent; }
+.cl-name { font-size: 15px; font-weight: 700; margin-bottom: 2px; }

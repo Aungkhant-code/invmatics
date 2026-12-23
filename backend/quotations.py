@@ -108,6 +108,7 @@ class QBody(BaseModel):
     vat:           bool  = True
     notes:         Optional[str] = Field(default=None, max_length=2000)
     revision_note: Optional[str] = Field(default=None, max_length=500)
+    project_name:  Optional[str] = Field(default=None, max_length=200)   # same customer can have several projects
     terms_excluded: List[str] = Field(default_factory=list, max_length=MAX_CLAUSES)   # clauses NOT to print on this quotation
     items:         List[QLine]
 
@@ -187,6 +188,7 @@ def _snapshot(q: dict) -> dict:
         "version":         q["version"],
         "quote_date":      q["quote_date"],
         "valid_until":     q["valid_until"],
+        "project_name":    q.get("project_name"),
         "customer":        q.get("customers") or {},
         "discount_pct":    q.get("discount_pct") or 0,
         "subtotal":        q["subtotal"],
@@ -246,7 +248,8 @@ async def list_quotations(
         s = search.strip().lower()
         rows = [r for r in rows
                 if s in (r.get("quote_number") or "").lower()
-                or s in ((r.get("customers") or {}).get("name") or "").lower()]
+                or s in ((r.get("customers") or {}).get("name") or "").lower()
+                or s in (r.get("project_name") or "").lower()]
     return {"quotations": rows, "count": len(rows)}
 
 
@@ -374,6 +377,7 @@ async def create_quotation(
         "notes":         body.notes,
         "revision_note": body.revision_note,
         "terms_excluded": [t[:1000] for t in body.terms_excluded],
+        **({"project_name": body.project_name.strip()} if (body.project_name or "").strip() else {}),
         **money,
     }).execute().data
     if not created:
@@ -409,6 +413,7 @@ async def update_quotation(
             "notes":         body.notes,
             "revision_note": body.revision_note,
             "terms_excluded": [t[:1000] for t in body.terms_excluded],
+            **({"project_name": (body.project_name or "").strip() or None} if "project_name" in q else {}),
             **money,
         }).eq("id", str(quotation_id)).eq("org_id", org_id).eq("status", "draft").execute().data
     )
@@ -695,7 +700,7 @@ async def get_quotation_pdf(
         q = {**q, "version": s["version"], "quote_date": s["quote_date"], "valid_until": s["valid_until"],
              "customers": s.get("customer") or q.get("customers"), "discount_pct": s.get("discount_pct"),
              "subtotal": s["subtotal"], "discount_amount": s.get("discount_amount"), "tax_rate": s["tax_rate"],
-             "tax_amount": s["tax_amount"], "total_amount": s["total_amount"], "notes": s.get("notes"),
+             "tax_amount": s["tax_amount"], "total_amount": s["total_amount"], "notes": s.get("notes"), "project_name": s.get("project_name"),
              "author_name": s.get("author_name"), "signer_name": s.get("signer_name"), "signer_role": s.get("signer_role"),
              "terms": s.get("terms"), "quotation_items": s["items"]}
         status = "superseded"
@@ -725,6 +730,7 @@ async def get_quotation_pdf(
         "version":          q["version"],
         "quote_date":       q["quote_date"],
         "valid_until":      q["valid_until"],
+        "project_name":     q.get("project_name"),
         "prepared_by":      q.get("author_name"),
         "signer":           {"name": q.get("signer_name"), "role": q.get("signer_role"),
                              "image": q.get("signer_image") if q["status"] != "draft" else None} if q.get("signer_name") else None,
