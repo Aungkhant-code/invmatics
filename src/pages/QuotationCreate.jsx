@@ -29,6 +29,7 @@ export default function QuotationCreate({ onNavigate, role }) {
   const [sigEdit,   setSigEdit]   = useState({});   // unsaved name/role edits, by team member id
   const [tax,       setTax]       = useState({ label: 'VAT', rate: 7 });
   const [curMode,   setCurMode]   = useState('code');
+  const [ds,        setDs]        = useState(null);
   const [f,         setF]         = useState(blankForm);
   const [rec,       setRec]       = useState(null);     // the saved quotation, once it exists
   const [ready,     setReady]     = useState(false);
@@ -95,6 +96,7 @@ export default function QuotationCreate({ onNavigate, role }) {
         setMe(sg.me || '');
         setTax({ label: s.invoicing?.tax_label || 'VAT', rate: Number(s.invoicing?.default_tax_rate ?? 7) });
         setCurMode(s.invoicing?.currency_display || 'code');
+        setDs(s.doc_style || null);
         let id = null;
         try { id = sessionStorage.getItem(EDIT_KEY); sessionStorage.removeItem(EDIT_KEY); } catch { /* ignore */ }
         if (id) {
@@ -523,7 +525,7 @@ export default function QuotationCreate({ onNavigate, role }) {
 
         <aside className="qt-preview">
           <div className="qt-preview-head"><h2 className="qt-h" style={{ margin: 0 }}>Preview</h2></div>
-          <QuotePaper org={org} q={preview} />
+          <QuotePaper org={org} q={preview} ds={ds} />
         </aside>
       </div>
 

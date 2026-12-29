@@ -20,6 +20,7 @@ from auth import require_auth, get_client, db_user_id
 from pdf_service import generate_quotation_pdf
 from tax import org_tax
 from currency import prefix as currency_prefix
+from docstyle import for_pdf as doc_style_for
 from signature import people as _sig_people, role_label as _role_label
 
 router = APIRouter()
@@ -734,6 +735,7 @@ async def get_quotation_pdf(
             "phone": customer.get("phone"), "email": customer.get("email"),
         },
         "currency":         currency_prefix(org.get("currency") or "USD", prefs["currency_display"]),
+        "ds":               doc_style_for(q["org_id"]),
         "currency_code":    (org.get("currency") or "USD").upper(),
         "doc_number":       q["quote_number"],
         "version":          q["version"],

@@ -29,6 +29,7 @@ import Settings from './pages/Settings';
 import QuotationCreate from './pages/QuotationCreate';
 import QuotationList from './pages/QuotationList';
 import QuotationTerms from './pages/QuotationTerms';
+import DocumentDesign from './pages/DocumentDesign';
 
 function Placeholder({ page }) {
   return (
@@ -74,6 +75,7 @@ const PAGES = {
   'quote-new':   QuotationCreate,
   quotes:        QuotationList,
   'quote-terms': QuotationTerms,
+  'doc-design':  DocumentDesign,
 };
 
 export default function AppShell() {

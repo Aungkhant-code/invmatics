@@ -83,3 +83,5 @@ alter table quotation_items add column if not exists brand text;
 alter table organisations add column if not exists extra_addresses text;
 -- Optional project name per quotation (one customer, several projects)
 alter table quotations add column if not exists project_name text;
+-- Document design: layout, visibility, colours and font of quotations and invoices (JSON)
+alter table org_settings add column if not exists doc_style jsonb;

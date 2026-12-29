@@ -17,6 +17,7 @@ from models import InvoiceCreate, InvoiceUpdate, RecordPayment
 from pdf_service import generate_invoice_pdf
 from tax import org_tax
 from currency import prefix as currency_prefix
+from docstyle import for_pdf as doc_style_for
 from signature import people as sig_people
 
 router = APIRouter()
@@ -465,6 +466,7 @@ async def get_invoice_pdf(
         "customer":         _build_customer_context(customer),
         "currency":         currency_prefix(inv.get("currency") or org.get("currency") or "USD", prefs["currency_display"]),
         "tax_label":        prefs["label"],
+        "ds":               doc_style_for(inv["org_id"]),
         "signer":           _invoice_signer(inv),
         "doc_number":       inv["invoice_number"],
         "invoice_date":     _pretty_date(inv["invoice_date"]),

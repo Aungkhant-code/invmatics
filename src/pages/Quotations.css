@@ -231,3 +231,31 @@
 .qc-sign { grid-template-columns: 42% 42%; justify-content: space-between; gap: 0; }
 .qc-sigspace { width: 100%; }
 .qc-accept, .qc-accept .qc-top, .qc-accept .qc-cap { text-align: center; }
+
+/* Document design colours (set on the paper as CSS variables) */
+.qp-paper.qc { color: var(--qt, #000); }
+.qc-table td { color: var(--qt, #000); }
+.qc-head { border-bottom-color: var(--qa, #000); }
+.qc-table th { background: var(--qa, #0f172a); color: var(--qh, #fff); }
+.qc-table.light th { background: none; color: var(--qa); border-bottom: 2px solid var(--qa); }
+.qc-table tr.grand td { border-top-color: var(--qa, #000); }
+.qc-table tr.grand td:first-child, .qc-table tr.grand td:last-child { border-top-color: transparent; }
+.qc-toplogo { max-height: 62px; max-width: 170px; margin-bottom: 6px; }
+
+/* Document design page */
+.dd-wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; }
+.dd-controls { display: grid; gap: 14px; }
+.dd-preview { position: sticky; top: 12px; }
+.dd-seg { display: inline-flex; border: 1px solid var(--border, #cbd5e1); border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
+.dd-seg button { background: transparent; border: 0; padding: 7px 12px; font: inherit; font-size: 13px; color: inherit; cursor: pointer; border-right: 1px solid var(--border, #cbd5e1); }
+.dd-seg button:last-child { border-right: 0; }
+.dd-seg button.on { background: var(--accent, #059669); color: #fff; font-weight: 600; }
+.dd-seg button:focus-visible { outline: 2px solid var(--accent, #059669); outline-offset: -2px; }
+.dd-colour { display: flex; gap: 8px; align-items: center; }
+.dd-colour input[type=color] { width: 42px; height: 34px; padding: 2px; border-radius: 6px; cursor: pointer; }
+.dd-colour input[type=text], .dd-colour input:not([type]) { width: 110px; font-family: ui-monospace, Menlo, monospace; }
+.dd-swatches { display: flex; gap: 6px; margin-top: 8px; }
+.dd-swatches button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; box-shadow: 0 0 0 1px #94a3b8; cursor: pointer; padding: 0; }
+.dd-swatches button.on { border-color: #fff; box-shadow: 0 0 0 2px #059669; }
+.dd-chk { display: flex; margin: 6px 0; }
+@media (max-width: 1000px) { .dd-wrap { grid-template-columns: 1fr; } .dd-preview { position: static; } }

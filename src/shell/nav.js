@@ -33,6 +33,7 @@ export const NAV = [
   { label: 'Team',       icon: 'customers', key: 'staff',     roles: ['admin'] },
   { label: 'Billing',    icon: 'invoices',  key: 'billing',   roles: ['admin'] },
   { label: 'Settings',   icon: 'settings',  key: 'settings',  roles: ['admin'] },
+  { label: 'Document design', icon: 'invoices', key: 'doc-design', roles: ['admin'] },
 ];
 
 /** The nav a given role should see (parents with no visible children are dropped). */

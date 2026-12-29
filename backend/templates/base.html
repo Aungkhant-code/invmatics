@@ -10,18 +10,45 @@
 <div class="doc{% if title_below %} doc-classic{% endif %}">
 
   {% if title_below %}
-  <!-- Classic boxed header (quotations, invoices) -->
+  <!-- Classic header (quotations, invoices) – layout, visibility and colours come from the organisation's document design -->
+  <style>
+    .doc-classic { color: {{ ds.text_color }}; font-family: {% if ds.font == 'sans' %}'Liberation Sans', 'DejaVu Sans', Arial, sans-serif{% else %}'Liberation Serif', 'Times New Roman', 'DejaVu Serif', serif{% endif %}; }
+    table.cl-head { border-bottom-color: {{ ds.accent }}; }
+    {% if ds.table_header == 'light' %}
+    .cl-table th { background: none; color: {{ ds.accent }}; border-bottom: 2px solid {{ ds.accent }}; }
+    {% else %}
+    .cl-table th { background: {{ ds.accent }}; color: {{ ds.head_text }}; }
+    {% endif %}
+    .cl-table tr.cl-grand td { border-top-color: {{ ds.accent }}; }
+    .cl-table tr.cl-grand td:first-child, .cl-table tr.cl-grand td:last-child { border-top-color: transparent; }
+    .cl-titlebar { text-align: {{ ds.title_align }}; }
+    .cl-titlebar .doc-status { {% if ds.title_align == 'right' %}left: 0; right: auto;{% endif %} }
+    .cl-head td.cl-text { text-align: {{ ds.header_align }}; }
+  </style>
+  {% set logo_on = ds.show_logo and org.logo %}
+  {% macro head_text() %}
+      {% if ds.show_name %}<div class="cl-name">{{ org.name }}</div>{% endif %}
+      {% if ds.show_address %}{% for a in (org.addresses or ([org.address] if org.address and org.address != 'None' else [])) %}<div>{{ a }}</div>{% endfor %}{% endif %}
+      {% if ds.show_contact and (org.phone or org.email) %}<div class="cl-contact">{% if org.phone %}Contact No. {{ org.phone }}{% endif %}{% if org.phone and org.email %} &nbsp;|&nbsp; {% endif %}{% if org.email %}{{ org.email }}{% endif %}</div>{% endif %}
+      {% if ds.show_tax_id and org.tax_id %}<div>Tax ID : {{ org.tax_id }}</div>{% endif %}
+  {% endmacro %}
   <table class="cl-head"><tr>
-    <td class="cl-logo">
-      {% if org.logo %}<img src="{{ org.logo }}" alt="">{% endif %}
+    {% if logo_on and ds.logo_position == 'top' %}
+    <td class="cl-text">
+      <div class="cl-logo-top" style="text-align:{{ ds.header_align }}"><img src="{{ org.logo }}" alt=""></div>
+      {{ head_text() }}
     </td>
-    <td class="cl-addr">
-      <div class="cl-name">{{ org.name }}</div>
-      {% for a in (org.addresses or ([org.address] if org.address and org.address != 'None' else [])) %}<div>{{ a }}</div>{% endfor %}
-      {% if org.phone or org.email %}<div class="cl-contact">{% if org.phone %}Contact No. {{ org.phone }}{% endif %}{% if org.phone and org.email %} &nbsp;|&nbsp; {% endif %}{% if org.email %}{{ org.email }}{% endif %}</div>{% endif %}
-      {% if org.tax_id %}<div>Tax ID : {{ org.tax_id }}</div>{% endif %}
-    </td>
-    <td class="cl-logo"></td>
+    {% elif logo_on and ds.logo_position == 'right' %}
+    {% if ds.header_align == 'center' %}<td class="cl-logo"></td>{% endif %}
+    <td class="cl-addr cl-text">{{ head_text() }}</td>
+    <td class="cl-logo" style="text-align:right"><img src="{{ org.logo }}" alt=""></td>
+    {% elif logo_on %}
+    <td class="cl-logo"><img src="{{ org.logo }}" alt=""></td>
+    <td class="cl-addr cl-text">{{ head_text() }}</td>
+    {% if ds.header_align == 'center' %}<td class="cl-logo"></td>{% endif %}
+    {% else %}
+    <td class="cl-addr cl-text">{{ head_text() }}</td>
+    {% endif %}
   </tr></table>
 
   <div class="cl-titlebar">

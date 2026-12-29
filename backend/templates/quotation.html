@@ -48,7 +48,7 @@
       <tr>
         <td class="c">{{ loop.index }}</td>
         <td class="c">{{ item.sku or "" }}</td>
-        <td>{{ item.description }}{% if item.brand %} ({{ item.brand }}){% endif %}</td>
+        <td>{{ item.description }}{% if ds.show_brand and item.brand %} ({{ item.brand }}){% endif %}</td>
         <td class="c">{{ item.qty }}</td>
         <td class="n">{{ currency }}{{ "{:,.2f}".format(item.unit_price) }}</td>
         <td class="n">{{ currency }}{{ "{:,.2f}".format(item.qty * item.unit_price) }}</td>
@@ -77,10 +77,13 @@
 
   {% if notes %}<div class="cl-note">*** {{ notes }}</div>{% endif %}
 
+  {% if ds.show_closing %}
   <div class="cl-closing">
     If you require any clarification on our offer above please do not hesitate to contact us.<br>
     In the mean time, we thank you for opportunity to work with you and look forward to receiving your order soon.
   </div>
+
+  {% endif %}
 
   <table class="cl-sign">
     <tr>
@@ -99,6 +102,6 @@
     </tr>
   </table>
 
-  <div class="cl-foot">{{ org.name }} &middot; Thank you for your business</div>
+  {% if ds.show_footer %}<div class="cl-foot">{{ org.name }} &middot; Thank you for your business</div>{% endif %}
 
 {% endblock %}

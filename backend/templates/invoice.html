@@ -83,6 +83,6 @@
     </tr>
   </table>
 
-  <div class="cl-foot">{{ org.name }} &middot; Thank you for your business</div>
+  {% if ds.show_footer %}<div class="cl-foot">{{ org.name }} &middot; Thank you for your business</div>{% endif %}
 
 {% endblock %}

@@ -4,6 +4,7 @@ import { useRef, useState, useEffect } from 'react';
 import { baseCurrency } from '../../lib/money';
 import { calcTotals } from '../../utils/quotes';
 import { currencyPrefix } from '../../utils/docCurrency';
+import { withDefaults, contrastText, FONT_STACK } from '../../utils/docStyle';
 
 const money = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const day = (iso) => {
@@ -12,7 +13,7 @@ const day = (iso) => {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-export default function QuotePaper({ org, q }) {
+export default function QuotePaper({ org, q, ds: dsProp }) {
   const boxRef = useRef(null);
   const paperRef = useRef(null);
   const [fit, setFit] = useState({ scale: 1, height: 0 });
@@ -44,26 +45,38 @@ export default function QuotePaper({ org, q }) {
   const addrs = [o.address, ...String(o.extra_addresses || '').split('\n')].map(s => (s || '').trim()).filter(Boolean);
   const span = 4;
   const cols = 7;
+  const ds = withDefaults(dsProp);
+  const logoOn = ds.show_logo && o.logo_url;
+  const light = ds.table_header === 'light';
+  const paperVars = {
+    '--qa': ds.accent, '--qh': light ? ds.accent : contrastText(ds.accent), '--qt': ds.text_color,
+    fontFamily: FONT_STACK[ds.font] || FONT_STACK.serif,
+  };
+  const text = (
+    <td className="qc-addr" style={{ textAlign: ds.header_align }}>
+      {logoOn && ds.logo_position === 'top' && <div style={{ textAlign: ds.header_align }}><img className="qc-toplogo" src={o.logo_url} alt="" /></div>}
+      {ds.show_name && <div className="qc-name">{o.name || 'Your company'}</div>}
+      {ds.show_address && addrs.map((a, k) => <div key={k}>{a}</div>)}
+      {ds.show_contact && (o.phone || o.email) && <div className="qc-b">{[o.phone && `Contact No. ${o.phone}`, o.email].filter(Boolean).join('  |  ')}</div>}
+      {ds.show_tax_id && o.tax_id && <div>Tax ID : {o.tax_id}</div>}
+    </td>
+  );
+  const logoCell = (side) => <td className="qc-logo" style={{ textAlign: side }}>{logoOn && <img src={o.logo_url} alt="" />}</td>;
+  const spacer = ds.header_align === 'center' ? <td className="qc-logo" /> : null;
 
   return (
     <div className="qp-fit" ref={boxRef} style={{ height: fit.height || undefined }}>
-      <div className="qp-paper qc" ref={paperRef} style={{ transform: `scale(${fit.scale})` }}>
+      <div className="qp-paper qc" ref={paperRef} style={{ transform: `scale(${fit.scale})`, ...paperVars }}>
         <table className="qc-head"><tbody><tr>
-          <td className="qc-logo">
-            {o.logo_url && <img src={o.logo_url} alt="" />}
-          </td>
-          <td className="qc-addr">
-            <div className="qc-name">{o.name || 'Your company'}</div>
-            {addrs.map((a, k) => <div key={k}>{a}</div>)}
-            {(o.phone || o.email) && <div className="qc-b">{[o.phone && `Contact No. ${o.phone}`, o.email].filter(Boolean).join('  |  ')}</div>}
-            {o.tax_id && <div>Tax ID : {o.tax_id}</div>}
-          </td>
-          <td className="qc-logo" />
+          {logoOn && ds.logo_position === 'top' ? text
+            : logoOn && ds.logo_position === 'right' ? <>{spacer}{text}{logoCell('right')}</>
+            : logoOn ? <>{logoCell('left')}{text}{spacer}</>
+            : text}
         </tr></tbody></table>
 
-        <div className="qc-titlebar">
+        <div className="qc-titlebar" style={{ textAlign: ds.title_align }}>
           <div className="qc-title">Quotation</div>
-          {q.stamp && <span className="qc-stamp">{q.stamp}</span>}
+          {q.stamp && <span className="qc-stamp" style={ds.title_align === 'right' ? { left: 0, right: 'auto' } : undefined}>{q.stamp}</span>}
         </div>
 
         <table className="qc-info"><tbody>
@@ -78,7 +91,7 @@ export default function QuotePaper({ org, q }) {
         </tbody></table>
         {!c && <p className="qp-faint" style={{ margin: '0 0 8px' }}>Choose a customer to fill in these details.</p>}
 
-        <table className="qc-table">
+        <table className={`qc-table${light ? ' light' : ''}`}>
           <thead>
             <tr>
               <th style={{ width: 28 }}>No.</th>
@@ -96,7 +109,7 @@ export default function QuotePaper({ org, q }) {
               <tr key={i}>
                 <td className="c">{i + 1}</td>
                 <td className="c">{l.code}</td>
-                <td>{l.description}{l.brand ? ` (${l.brand})` : ''}</td>
+                <td>{l.description}{ds.show_brand && l.brand ? ` (${l.brand})` : ''}</td>
                 <td className="c">{Number(l.qty) || 0}</td>
                 <td className="n">{mny(l.unit_price)}</td>
                 <td className="n">{mny((Number(l.qty) || 0) * (Number(l.unit_price) || 0))}</td>
@@ -124,10 +137,10 @@ export default function QuotePaper({ org, q }) {
         )}
         {q.notes && <div className="qc-note">*** {q.notes}</div>}
 
-        <div className="qc-closing">
+        {ds.show_closing && <div className="qc-closing">
           If you require any clarification on our offer above please do not hesitate to contact us.<br />
           In the mean time, we thank you for opportunity to work with you and look forward to receiving your order soon.
-        </div>
+        </div>}
 
         <div className="qc-sign">
           <div>
@@ -143,7 +156,7 @@ export default function QuotePaper({ org, q }) {
             <div className="qc-cap">Signature / Company Stamp / Date</div>
           </div>
         </div>
-        <div className="qc-foot">{o.name} · Thank you for your business</div>
+        {ds.show_footer && <div className="qc-foot">{o.name} · Thank you for your business</div>}
       </div>
     </div>
   );

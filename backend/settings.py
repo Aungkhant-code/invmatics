@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from auth import require_auth, require_role, get_client
 from org_sync import push_org_name_to_clerk
+from docstyle import DocStyleBody, clean as clean_doc_style, load_raw as load_doc_style
 
 router = APIRouter()
 
@@ -193,6 +194,7 @@ async def get_settings(
                           for k, d in INVOICING_DEFAULTS.items()},
         "notifications": {k: row.get(k) if row.get(k) is not None else d
                           for k, d in NOTIFY_DEFAULTS.items()},
+        "doc_style":     clean_doc_style(load_doc_style(user["org_id"])),
         "can_edit":      user["role"] == "admin",
     }
 
@@ -232,6 +234,24 @@ async def update_invoicing(
         raise HTTPException(status_code=400, detail="No fields to update")
     row = _save_org_settings(client, updates)
     return {k: row.get(k, d) if row.get(k) is not None else d for k, d in INVOICING_DEFAULTS.items()}
+
+
+@router.put("/settings/document-design")
+async def update_document_design(
+    body:   DocStyleBody,
+    user:   dict = Depends(require_role("admin")),
+    client       = Depends(get_client),
+):
+    """Save how quotations and invoices look (layout, what to show, colours, font)."""
+    merged = clean_doc_style(load_doc_style(user["org_id"]))
+    merged.update(body.model_dump(exclude_none=True))
+    try:
+        _save_org_settings(client, {"doc_style": merged})
+    except Exception as e:
+        if "doc_style" in str(e):
+            raise HTTPException(status_code=503, detail="Document design needs a one-time database update (run backend/quotations.sql).")
+        raise
+    return {"doc_style": merged}
 
 
 @router.put("/settings/notifications")

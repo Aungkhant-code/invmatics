@@ -28,6 +28,7 @@ export default function QuotationList({ onNavigate, role }) {
   const [terms,    setTerms]    = useState([]);
   const [taxLabel, setTaxLabel] = useState('VAT');
   const [curMode,  setCurMode]  = useState('code');
+  const [ds,       setDs]       = useState(null);
   const [error,    setError]    = useState(null);
   const [notice,   setNotice]   = useState(null);
   const [busy,     setBusy]     = useState(false);
@@ -40,7 +41,7 @@ export default function QuotationList({ onNavigate, role }) {
   }, [search]);
 
   useEffect(() => {
-    api.get('/settings').then(s => { setOrg(s.organisation || null); setTaxLabel(s.invoicing?.tax_label || 'VAT'); setCurMode(s.invoicing?.currency_display || 'code'); }).catch(() => {});
+    api.get('/settings').then(s => { setOrg(s.organisation || null); setTaxLabel(s.invoicing?.tax_label || 'VAT'); setCurMode(s.invoicing?.currency_display || 'code'); setDs(s.doc_style || null); }).catch(() => {});
     api.get('/quotation-terms').then(t => setTerms(t.clauses || [])).catch(() => {});
   }, [api]);
 
@@ -190,7 +191,7 @@ export default function QuotationList({ onNavigate, role }) {
                 <div className="qt-change"><b>What changed:</b> {snap ? snap.note : q.revision_note}</div>
               )}
               {snap && <div className="qt-change">This is an earlier version, kept for reference. It can't be edited.</div>}
-              <QuotePaper org={org} q={paper} />
+              <QuotePaper org={org} q={paper} ds={ds} />
             </div>
           )}
         </section>
