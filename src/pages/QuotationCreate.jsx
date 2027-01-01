@@ -4,18 +4,18 @@
  */
 import { useState, useEffect, useMemo } from 'react';
 import { useApi } from '../lib/api';
-import { priceIn, baseCurrency } from '../lib/money';
-import { SearchSelect } from '../components/shared/Pickers';
+import { baseCurrency, convert, effectiveRate } from '../lib/money';
+import { SearchSelect, CurrencyInput } from '../components/shared/Pickers';
 import SignatureField from '../components/shared/SignatureField';
 import QuotePaper from '../components/shared/QuotePaper';
 import {
-  DISCOUNTS, stockNote, calcTotals, addDaysISO, todayISO, EDIT_KEY,
+  DISCOUNTS, stockNote, calcTotals, addDaysISO, todayISO, EDIT_KEY, historyFrom,
 } from '../utils/quotes';
 import './Quotations.css';
 
 let _k = 0;
 const blankLine = () => ({ key: ++_k, product_id: '', code: '', description: '', qty: '1', unit_price: '', remark: '', show_stock: true });
-const blankForm = () => ({ customer_id: '', signer_id: '', terms_excluded: [], valid_days: '30', validMode: '', discMode: '0', discOther: '', vat: true, notes: '', project_name: '', revision_note: '', lines: [blankLine()] });
+const blankForm = () => ({ customer_id: '', signer_id: '', terms_excluded: [], valid_days: '30', validMode: '', discMode: '0', discOther: '', vat: true, notes: '', project_name: '', currency: '', rate: '', revision_note: '', lines: [blankLine()] });
 const money = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function QuotationCreate({ onNavigate, role }) {
@@ -64,12 +64,14 @@ export default function QuotationCreate({ onNavigate, role }) {
       vat: Number(q.tax_rate) > 0,
       notes: q.notes || '',
       project_name: q.project_name || '',
+      currency: q.currency && q.currency.toUpperCase() !== baseCurrency() ? q.currency.toUpperCase() : '',
+      rate: q.currency && q.currency.toUpperCase() !== baseCurrency() ? String(q.exchange_rate || '') : '',
       revision_note: q.revision_note || '',
       lines: (q.quotation_items || []).map(i => ({
         key: ++_k, product_id: i.product_id || '',
         code: i.sku || prods.find(p => p.id === i.product_id)?.sku || '',
         description: i.description, qty: String(i.qty), unit_price: String(i.unit_price),
-        remark: i.remark || '', show_stock: i.show_stock !== false, brand: i.brand || '',
+        remark: i.remark || '', show_stock: i.show_stock !== false, brand: i.brand || '', edited: true,
       })),
     });
   };
@@ -120,12 +122,34 @@ export default function QuotationCreate({ onNavigate, role }) {
     return { ...x, lines: lines.length ? lines : [blankLine()] };
   });
 
+  const base   = baseCurrency();
+  const docCur = (f.currency || base).toUpperCase();
+  const fx     = docCur === base ? 1 : effectiveRate(docCur, f.rate);   // base currency per 1 unit of the quotation currency (null = unknown)
+
+  // a product's price in the quotation currency, at the rate in use
+  const priceFor = (p, rate) => {
+    const inBase = convert(p.selling_price, p.currency || base, base);
+    if (inBase == null) return String(p.selling_price ?? '');
+    return String(Math.round((rate ? inBase / rate : inBase) * 100) / 100);
+  };
+
+  // change the currency or rate, re-pricing items picked from the catalogue (prices typed by hand stay)
+  const changeCurrency = (patch) => setF(x => {
+    const n = { ...x, ...patch };
+    const cur = (n.currency || base).toUpperCase();
+    const rate = cur === base ? 1 : effectiveRate(cur, n.rate);
+    return { ...n, lines: n.lines.map(l => {
+      const p = l.product_id && !l.edited ? byId.get(l.product_id) : null;
+      return p && rate ? { ...l, unit_price: priceFor(p, rate) } : l;
+    }) };
+  });
+
   const onCode = (key, value) => {
     const p = bySku.get(value.trim().toLowerCase());
     if (p) {
       setLine(key, {
-        code: p.sku, product_id: p.id, description: p.name,
-        unit_price: String(priceIn(p.selling_price, p.currency, baseCurrency())),
+        code: p.sku, product_id: p.id, description: p.name, edited: false,
+        unit_price: priceFor(p, fx),
       });
     } else {
       setLine(key, { code: value, product_id: '' });
@@ -161,6 +185,8 @@ export default function QuotationCreate({ onNavigate, role }) {
     discountPct: pct, vat: f.vat, taxRate: tax.rate, taxLabel: tax.label, currencyDisplay: curMode, notes: f.notes, projectName: f.project_name,
     signerName: shownName, signerRole: shownTitle,
     signerImage: signer?.signature || rec?.signer_image || '', authorName: author?.name || '',
+    currency: docCur === base ? '' : docCur,
+    history: historyFrom(rec?.versions, rec?.version),
     terms: printTerms,
     stamp: !rec || rec.status === 'draft' ? 'DRAFT' : rec.status === 'invoiced' ? 'INVOICED' : 'FINALIZED',
   };
@@ -175,6 +201,7 @@ export default function QuotationCreate({ onNavigate, role }) {
       if (!l.product_id) errs.push(`Item ${n}: the code "${l.code || 'blank'}" doesn't match a product.`);
       else if (!(parseInt(l.qty) > 0)) errs.push(`Item ${n}: enter a quantity of 1 or more.`);
     });
+    if (docCur !== base && !fx) errs.push(`Enter the exchange rate for ${docCur} (there is no live rate for it).`);
     if (f.discMode === 'other' && !(Number(f.discOther) >= 1 && Number(f.discOther) <= 50))
       errs.push('Enter an other discount between 1 and 50 percent.');
     return errs;
@@ -189,6 +216,8 @@ export default function QuotationCreate({ onNavigate, role }) {
     vat: f.vat,
     notes: f.notes || null,
     project_name: (f.project_name || '').trim(),
+    currency: docCur === base ? undefined : docCur,
+    exchange_rate: docCur !== base && parseFloat(f.rate) > 0 ? parseFloat(f.rate) : undefined,
     revision_note: f.revision_note || null,
     items: f.lines.filter(l => l.product_id).map(l => ({
       product_id: l.product_id, description: l.description || null,
@@ -338,6 +367,30 @@ export default function QuotationCreate({ onNavigate, role }) {
                 )}
               </div>
               <div className="im-field"><label>Valid until</label><div className="qt-ro">{preview.validUntil}</div></div>
+              <div className="im-field">
+                <label htmlFor="qt-cur">Currency</label>
+                {locked
+                  ? <div className="qt-ro">{docCur}</div>
+                  : <CurrencyInput id="qt-currencies" value={f.currency} placeholder={`${base} (your default)`}
+                      onChange={v => changeCurrency({ currency: v === base ? '' : v, rate: '' })} />}
+              </div>
+              {docCur !== base && (
+                <div className="im-field">
+                  <label htmlFor="qt-rate">Exchange rate</label>
+                  {locked
+                    ? <div className="qt-ro">1 {docCur} = {rec?.exchange_rate} {base}</div>
+                    : (
+                      <div className="qt-rate">
+                        <span>1 {docCur} =</span>
+                        <input id="qt-rate" type="number" min="0" step="any" value={f.rate}
+                          placeholder={fx ? String(Math.round(fx * 1e6) / 1e6) : 'Enter rate'}
+                          onChange={e => changeCurrency({ rate: e.target.value })} />
+                        <span>{base}</span>
+                      </div>
+                    )}
+                  {!locked && <small style={{ color: 'var(--text-muted)' }}>Leave blank to use today's rate. Prices from your catalogue are converted at this rate; prices you typed yourself stay as typed.</small>}
+                </div>
+              )}
               <div className="im-field"><label>Author</label><div className="qt-ro">{author?.name || '—'}</div></div>
               <div className="im-field">
                 <label htmlFor="qt-signer">Signed by</label>
@@ -424,7 +477,7 @@ export default function QuotationCreate({ onNavigate, role }) {
                       <td className="num"><input className="qt-cell num" type="number" min="1" step="1" value={l.qty} disabled={locked}
                         aria-label={`Quantity, item ${i + 1}`} onChange={e => setLine(l.key, { qty: e.target.value })} /></td>
                       <td className="num"><input className="qt-cell num" type="number" min="0" step="0.01" value={l.unit_price} disabled={locked}
-                        aria-label={`Unit price, item ${i + 1}`} onChange={e => setLine(l.key, { unit_price: e.target.value })} /></td>
+                        aria-label={`Unit price, item ${i + 1}`} onChange={e => setLine(l.key, { unit_price: e.target.value, edited: true })} /></td>
                       <td className="num qt-amt">{money((Number(l.qty) || 0) * (Number(l.unit_price) || 0))}</td>
                       <td className="qt-remark">
                         <input className="qt-cell" value={l.remark} disabled={locked} placeholder="Add a remark"
@@ -487,7 +540,7 @@ export default function QuotationCreate({ onNavigate, role }) {
               <div><span>Subtotal</span><b>{money(totals.gross)}</b></div>
               {pct > 0 && <div><span>Discount ({pct}%)</span><b>−{money(totals.disc)}</b></div>}
               {f.vat && <div><span>{tax.label} {tax.rate}%</span><b>{money(totals.tax)}</b></div>}
-              <div className="g"><span>Grand total ({baseCurrency()})</span><span>{money(totals.total)}</span></div>
+              <div className="g"><span>Grand total ({docCur})</span><span>{money(totals.total)}</span></div>
             </div>
           </section>
 
@@ -539,7 +592,7 @@ export default function QuotationCreate({ onNavigate, role }) {
             <div className="im-modal-body">
               <p>Version {rec.version} is locked as the version that was invoiced, and a draft invoice for {customer?.name || 'this customer'} is created
                 with the discount applied.</p>
-              <p><b>Total {baseCurrency()} {money(totals.total)}</b></p>
+              <p><b>Total {docCur} {money(totals.total)}</b></p>
             </div>
             <div className="im-modal-footer">
               <button className="im-btn-ghost" onClick={() => setConfirm(false)}>Cancel</button>

@@ -259,3 +259,9 @@
 .dd-swatches button.on { border-color: #fff; box-shadow: 0 0 0 2px #059669; }
 .dd-chk { display: flex; margin: 6px 0; }
 @media (max-width: 1000px) { .dd-wrap { grid-template-columns: 1fr; } .dd-preview { position: static; } }
+
+.qc-hist { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 10.5px; }
+.qc-hist th { text-align: left; padding: 3px 6px 3px 0; border-bottom: 1px solid var(--qt, #000); }
+.qc-hist td { padding: 3px 6px 3px 0; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+.qt-rate { display: flex; align-items: center; gap: 8px; }
+.qt-rate input { width: 140px; }

@@ -206,7 +206,7 @@ export default function QuotationList({ onNavigate, role }) {
             </div>
             <div className="im-modal-body">
               <p>Version {q.version} is locked as the version that was invoiced, and a draft invoice is created with the discount applied.</p>
-              <p><b>Total {baseCurrency()} {money(q.total_amount)}</b></p>
+              <p><b>Total {q.currency || baseCurrency()} {money(q.total_amount)}</b></p>
             </div>
             <div className="im-modal-footer">
               <button className="im-btn-ghost" onClick={() => setConfirm(false)}>Cancel</button>

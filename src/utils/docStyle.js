@@ -3,7 +3,7 @@
 export const DOC_STYLE_DEFAULTS = {
   header_align: 'center', logo_position: 'left', title_align: 'center',
   show_logo: true, show_name: true, show_address: true, show_contact: true, show_tax_id: true,
-  show_brand: true, show_closing: true, show_footer: true,
+  show_brand: true, show_closing: true, show_footer: true, show_history: false,
   accent: '#0F172A', text_color: '#000000', font: 'serif', table_header: 'filled',
 };
 

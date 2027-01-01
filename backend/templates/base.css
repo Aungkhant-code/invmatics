@@ -540,3 +540,7 @@ table.cl-table { border: none; }
 .cl-sign .accept, .cl-sign .accept .top, .cl-sign .accept .cap { text-align: center; }
 .cl-logo-top img { max-height: 58px; max-width: 160px; margin-bottom: 6px; }
 .cl-head td.cl-text { vertical-align: middle; }
+
+table.cl-hist { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 9.5px; }
+.cl-hist th { text-align: left; font-weight: 700; padding: 3px 6px 3px 0; border-bottom: 1px solid #000; }
+.cl-hist td { padding: 3px 6px 3px 0; border-bottom: 1px solid #E5E7EB; vertical-align: top; }

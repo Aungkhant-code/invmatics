@@ -438,16 +438,22 @@ async def get_invoice_pdf(
     user:  dict = Depends(require_auth),
     client      = Depends(get_client),
 ):
-    inv = _first(
-        client.table("invoices")
-        .select(
-            "*, "
-            "customers(name, contact_name, address, tax_id, phone), "
-            "invoice_items(description, qty, unit_price, line_total), "
-            "sales_orders(order_number)"
+    def _load(items_cols):
+        return _first(
+            client.table("invoices")
+            .select(
+                "*, "
+                "customers(name, contact_name, address, tax_id, phone), "
+                f"invoice_items({items_cols}), "
+                "sales_orders(order_number)"
+            )
+            .eq("invoice_number", invoice_id)
         )
-        .eq("invoice_number", invoice_id)
-    )
+
+    try:
+        inv = _load("description, brand, qty, unit_price, line_total")
+    except Exception:        # invoice_items.brand not added yet (run quotations.sql)
+        inv = _load("description, qty, unit_price, line_total")
 
     if not inv:
         raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
@@ -459,6 +465,13 @@ async def get_invoice_pdf(
         "draft": "Draft", "sent": "Sent",
         "paid": "Paid", "overdue": "Overdue", "void": "Void",
     }
+
+    # Lines are listed at their full price. If the stored subtotal is lower (a quotation or order
+    # discount was applied per line), show the difference as a discount so the page adds up.
+    _gross = round(sum(float(i["qty"]) * float(i["unit_price"]) for i in (inv.get("invoice_items") or [])), 2)
+    _stored = float(inv["subtotal"])
+    _disc = round(_gross - _stored, 2) if _gross - _stored > 0.005 else float(inv.get("discount_amount") or 0)
+    _gross = _gross if _gross - _stored > 0.005 else _stored
 
     prefs = org_tax(inv["org_id"])
     ctx = {
@@ -475,15 +488,17 @@ async def get_invoice_pdf(
         "items":            [
             {
                 "description": i["description"],
+                "brand":       i.get("brand"),
                 "qty":         i["qty"],
                 "unit_price":  i["unit_price"],
             }
             for i in (inv.get("invoice_items") or [])
         ],
-        "subtotal":          inv["subtotal"],
+        "project_name":      inv.get("project_name"),
+        "subtotal":          _gross,
+        "discount_amount":   _disc,
         "tax_rate":          inv["tax_rate"],
         "tax_amount":        inv["tax_amount"],
-        "discount_amount":   inv.get("discount_amount", 0),
         "amount_paid":       inv["amount_paid"],
         "total_amount":      inv["total_amount"],
         "notes":             inv.get("notes"),

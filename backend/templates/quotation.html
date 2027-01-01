@@ -75,6 +75,16 @@
   </ol>
   {% endif %}
 
+  {% if history %}
+  <div class="cl-terms-bar">Revision history:</div>
+  <table class="cl-hist">
+    <thead><tr><th>Version</th><th>Date</th><th>By</th><th>Change</th></tr></thead>
+    <tbody>
+      {% for r in history %}<tr><td>{{ r.version }}</td><td>{{ r.date }}</td><td>{{ r.author }}</td><td>{{ r.note }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
   {% if notes %}<div class="cl-note">*** {{ notes }}</div>{% endif %}
 
   {% if ds.show_closing %}

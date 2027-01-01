@@ -14,6 +14,7 @@ const LOGO_POS = [['left', 'Left'], ['top', 'Above name'], ['right', 'Right']];
 const SHOW = [
   ['show_logo', 'Logo'], ['show_name', 'Company name'], ['show_address', 'Addresses'],
   ['show_contact', 'Phone and email'], ['show_tax_id', 'Tax ID'], ['show_brand', 'Brand after product name'],
+  ['show_history', 'Revision history (on quotations that have been revised)'],
   ['show_closing', 'Closing lines ("If you require any clarification…")'], ['show_footer', 'Footer ("Thank you for your business")'],
 ];
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -31,6 +32,10 @@ const sample = (ds) => ({
   notes: 'Customer is responsible for bank transfer charges.',
   terms: ['This quotation is valid until the date shown above.', 'Payment is due within the agreed payment terms.'],
   stamp: ds ? 'DRAFT' : '',
+  history: [
+    { version: 1, date: new Date(Date.now() - 7 * 864e5).toISOString(), author: 'Your Name', note: 'First version' },
+    { version: 2, date: new Date().toISOString(), author: 'Your Name', note: 'Prices updated' },
+  ],
 });
 
 function Seg({ value, options, onChange, label }) {

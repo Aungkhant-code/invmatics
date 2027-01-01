@@ -21,6 +21,9 @@
       <td class="k">Address</td><td>: {{ customer.address or "-" }}</td><td></td>
       <td class="r">{% if order_ref %}Order ref{% endif %}</td><td>{% if order_ref %}: {{ order_ref }}{% endif %}</td>
     </tr>
+    {% if project_name %}
+    <tr><td class="k">Project</td><td>: {{ project_name }}</td><td></td><td class="r"></td><td></td></tr>
+    {% endif %}
     {% if customer.tax_id or customer_ref %}
     <tr>
       <td class="k">{% if customer.tax_id %}Tax ID{% endif %}</td><td>{% if customer.tax_id %}: {{ customer.tax_id }}{% endif %}</td><td></td>
@@ -38,7 +41,7 @@
       {% for item in items %}
       <tr>
         <td class="c">{{ loop.index }}</td>
-        <td>{{ item.description }}</td>
+        <td>{{ item.description }}{% if ds.show_brand and item.brand %} ({{ item.brand }}){% endif %}</td>
         <td class="c">{{ item.qty }}</td>
         <td class="n">{{ currency }}{{ "{:,.2f}".format(item.unit_price) }}</td>
         <td class="n">{{ currency }}{{ "{:,.2f}".format(item.qty * item.unit_price) }}</td>

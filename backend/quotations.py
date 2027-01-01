@@ -21,6 +21,7 @@ from pdf_service import generate_quotation_pdf
 from tax import org_tax
 from currency import prefix as currency_prefix
 from docstyle import for_pdf as doc_style_for
+from rates import resolve_rate, org_currency, normalise_code
 from signature import people as _sig_people, role_label as _role_label
 
 router = APIRouter()
@@ -110,6 +111,8 @@ class QBody(BaseModel):
     notes:         Optional[str] = Field(default=None, max_length=2000)
     revision_note: Optional[str] = Field(default=None, max_length=500)
     project_name:  Optional[str] = Field(default=None, max_length=200)   # same customer can have several projects
+    currency:      Optional[str] = Field(default=None, max_length=10)     # quotation currency; blank = the organisation's
+    exchange_rate: Optional[float] = Field(default=None, gt=0)            # base currency per 1 unit of `currency` (blank = today's live rate)
     terms_excluded: List[str] = Field(default_factory=list, max_length=MAX_CLAUSES)   # clauses NOT to print on this quotation
     items:         List[QLine]
 
@@ -153,6 +156,13 @@ def _resolve(org_id: str, body: QBody) -> tuple[list, dict]:
     }
 
 
+def _doc_money(client, org_id: str, body) -> tuple:
+    """(currency code, exchange rate) to freeze on the quotation. The rate is base currency per 1 unit."""
+    base = org_currency(client, org_id)
+    code = normalise_code(body.currency) or base
+    return code, resolve_rate(code, base, body.exchange_rate)
+
+
 def _people(ids: list) -> dict:
     """{user id: {full, name, role}} — `name` is how they sign, `role` only if they chose to show one."""
     return {k: {"full": v["full"], "name": v["name"], "role": v["title"], "image": v["image"]} for k, v in _sig_people(ids).items()}
@@ -190,6 +200,8 @@ def _snapshot(q: dict) -> dict:
         "quote_date":      q["quote_date"],
         "valid_until":     q["valid_until"],
         "project_name":    q.get("project_name"),
+        "currency":        q.get("currency"),
+        "exchange_rate":   q.get("exchange_rate"),
         "customer":        q.get("customers") or {},
         "discount_pct":    q.get("discount_pct") or 0,
         "subtotal":        q["subtotal"],
@@ -361,6 +373,7 @@ async def create_quotation(
         raise HTTPException(status_code=404, detail="Customer not found")
 
     rows, money = _resolve(org_id, body)
+    cur_code, cur_rate = _doc_money(client, org_id, body)
     today = date.today()
     me = db_user_id(user["clerk_user_id"])
     signer = _check_signer(org_id, body.signer_id) if body.signer_id else me
@@ -379,6 +392,7 @@ async def create_quotation(
         "revision_note": body.revision_note,
         "terms_excluded": [t[:1000] for t in body.terms_excluded],
         **({"project_name": body.project_name.strip()} if (body.project_name or "").strip() else {}),
+        **({"currency": cur_code, "exchange_rate": cur_rate} if cur_rate != 1 or cur_code != org_currency(client, org_id) else {}),
         **money,
     }).execute().data
     if not created:
@@ -403,6 +417,8 @@ async def update_quotation(
         raise HTTPException(status_code=404, detail="Customer not found")
 
     rows, money = _resolve(org_id, body)
+    cur_code, cur_rate = _doc_money(client, org_id, body)
+    is_foreign = cur_rate != 1 or cur_code != org_currency(client, org_id)
     base = date.fromisoformat(str(q["quote_date"]))
     extra = {"signer_id": _check_signer(org_id, body.signer_id)} if body.signer_id else {}
     updated = (
@@ -415,6 +431,7 @@ async def update_quotation(
             "revision_note": body.revision_note,
             "terms_excluded": [t[:1000] for t in body.terms_excluded],
             **({"project_name": (body.project_name or "").strip() or None} if "project_name" in q else {}),
+            **({"currency": cur_code, "exchange_rate": cur_rate} if ("currency" in q or is_foreign) else {}),
             **money,
         }).eq("id", str(quotation_id)).eq("org_id", org_id).eq("status", "draft").execute().data
     )
@@ -542,6 +559,9 @@ async def create_invoice_from_quotation(
             "tax_rate":    tax_rate,
             "line_total":  round(i["qty"] * i["unit_price"] * factor, 2),
         } for i in q["quotation_items"]]
+        if any(i.get("brand") for i in q["quotation_items"]):     # carry the brand onto the invoice lines
+            for row, src in zip(items, q["quotation_items"]):
+                row["brand"] = src.get("brand")
         subtotal   = round(sum(i["line_total"] for i in items), 2)
         tax_amount = round(subtotal * tax_rate / 100, 2)
         today      = date.today()
@@ -560,13 +580,19 @@ async def create_invoice_from_quotation(
             "total_amount":   round(subtotal + tax_amount, 2),
             "amount_paid":    0,
             "notes":          f"From quotation {q['quote_number']}",
+            **_doc_currency_cols(q),
+            **({"project_name": q["project_name"]} if q.get("project_name") else {}),
         }).execute().data
         if not inv:
             raise HTTPException(status_code=500, detail="Failed to create invoice")
         invoice = inv[0]
-        db_admin.table("invoice_items").insert(
-            [{**i, "org_id": org_id, "invoice_id": invoice["id"]} for i in items]
-        ).execute()
+        lines = [{**i, "org_id": org_id, "invoice_id": invoice["id"]} for i in items]
+        try:
+            db_admin.table("invoice_items").insert(lines).execute()
+        except Exception as e:
+            if "brand" not in str(e):
+                raise
+            db_admin.table("invoice_items").insert([{k: v for k, v in r.items() if k != "brand"} for r in lines]).execute()
         db_admin.table("quotations").update({"invoice_id": invoice["id"]}).eq("id", str(quotation_id)).execute()
         return invoice
     except Exception:
@@ -603,6 +629,7 @@ async def convert_to_order(
         "discount_amount": q.get("discount_amount") or 0,
         "total_amount":    q["total_amount"],
         "notes":           f"Converted from {q['quote_number']}",
+        **_doc_currency_cols(q),
     }).execute()
     if not order_result.data:
         raise HTTPException(status_code=500, detail="Failed to create sales order")
@@ -661,6 +688,29 @@ STATUS_LABELS = {
 }
 
 
+def _doc_currency_cols(q: dict) -> dict:
+    """currency / exchange_rate for an invoice or order made from this quotation (nothing for the base currency)."""
+    if q.get("currency") and float(q.get("exchange_rate") or 1) != 1:
+        return {"currency": q["currency"], "exchange_rate": q["exchange_rate"]}
+    return {}
+
+
+def _history(q: dict, printed_version) -> list:
+    """Revision history for the PDF: one row per version up to the one being printed (empty if never revised)."""
+    upto = int(printed_version or q.get("version") or 1)
+    rows = (
+        db_admin.table("quotation_versions").select("version, note, created_at, snapshot")
+        .eq("quotation_id", q["id"]).eq("org_id", q["org_id"]).order("version").execute().data
+    ) or []
+    out = [{
+        "version": r["version"],
+        "date":    _pretty_date(r.get("created_at")),
+        "author":  (r.get("snapshot") or {}).get("author_name") or "",
+        "note":    r.get("note") or ("First version" if r["version"] == 1 else ""),
+    } for r in rows if r["version"] <= upto]
+    return out if len(out) > 1 else []
+
+
 def _pretty_date(v) -> str:
     """2026-12-21 -> 21 Dec 2026 (same as the on-screen preview)."""
     try:
@@ -711,6 +761,7 @@ async def get_quotation_pdf(
              "customers": s.get("customer") or q.get("customers"), "discount_pct": s.get("discount_pct"),
              "subtotal": s["subtotal"], "discount_amount": s.get("discount_amount"), "tax_rate": s["tax_rate"],
              "tax_amount": s["tax_amount"], "total_amount": s["total_amount"], "notes": s.get("notes"), "project_name": s.get("project_name"),
+             "currency": s.get("currency"), "exchange_rate": s.get("exchange_rate"),
              "author_name": s.get("author_name"), "signer_name": s.get("signer_name"), "signer_role": s.get("signer_role"),
              "terms": s.get("terms"), "quotation_items": s["items"]}
         status = "superseded"
@@ -721,6 +772,8 @@ async def get_quotation_pdf(
     terms    = q.get("terms") or [c for c in _terms_row(q["org_id"])["clauses"] if c not in left_off]
     label    = "Superseded" if status == "superseded" else STATUS_LABELS.get(status, status.title())
     prefs    = org_tax(q["org_id"])
+    doc_cur  = (q.get("currency") or org.get("currency") or "USD").upper()
+    ds       = doc_style_for(q["org_id"])
 
     ctx = {
         "org": {
@@ -734,9 +787,10 @@ async def get_quotation_pdf(
             "address": customer.get("address", ""), "tax_id": customer.get("tax_id"),
             "phone": customer.get("phone"), "email": customer.get("email"),
         },
-        "currency":         currency_prefix(org.get("currency") or "USD", prefs["currency_display"]),
-        "ds":               doc_style_for(q["org_id"]),
-        "currency_code":    (org.get("currency") or "USD").upper(),
+        "currency":         currency_prefix(doc_cur, prefs["currency_display"]),
+        "ds":               ds,
+        "history":          _history(q, version) if ds.get("show_history") else [],
+        "currency_code":    doc_cur,
         "doc_number":       q["quote_number"],
         "version":          q["version"],
         "quote_date":       _pretty_date(q["quote_date"]),

@@ -85,3 +85,11 @@ alter table organisations add column if not exists extra_addresses text;
 alter table quotations add column if not exists project_name text;
 -- Document design: layout, visibility, colours and font of quotations and invoices (JSON)
 alter table org_settings add column if not exists doc_style jsonb;
+
+-- Per-quotation currency and the exchange rate used (base currency per 1 unit of the quotation currency)
+alter table quotations add column if not exists currency text;
+alter table quotations add column if not exists exchange_rate numeric;
+
+-- Invoices made from a quotation keep its project name and the products' brands
+alter table invoices add column if not exists project_name text;
+alter table invoice_items add column if not exists brand text;

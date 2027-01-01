@@ -23,6 +23,7 @@ DEFAULTS = {
     "show_brand":     True,         # brand after the product description
     "show_closing":   True,         # the "if you require any clarification…" lines
     "show_footer":    True,         # "Company · Thank you for your business"
+    "show_history":   False,        # revision history table (only when a quotation has been revised)
     "accent":         "#0F172A",    # table heading, header rule, total line
     "text_color":     "#000000",
     "font":           "serif",      # serif | sans
@@ -45,6 +46,7 @@ class DocStyleBody(BaseModel):
     show_brand:    Optional[bool] = None
     show_closing:  Optional[bool] = None
     show_footer:   Optional[bool] = None
+    show_history:  Optional[bool] = None
     accent:        Optional[str] = None
     text_color:    Optional[str] = None
     font:          Optional[Literal["serif", "sans"]] = None

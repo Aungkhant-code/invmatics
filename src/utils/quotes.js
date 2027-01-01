@@ -63,8 +63,19 @@ export function paperFrom(rec, terms, taxLabel = 'VAT', currencyDisplay = 'code'
     signerImage: status === 'draft' ? '' : (rec.signer_image || ''),
     authorName:  rec.author_name || '',
     projectName: rec.project_name || '',
+    currency:    rec.currency || '',
+    history:     historyFrom(rec.versions, rec.version),
     notes:       rec.notes,
     terms:       rec.terms || (terms || []).filter(c => !(rec.terms_excluded || []).includes(c)),
     stamp:       status === 'draft' ? 'DRAFT' : status === 'invoiced' ? 'INVOICED' : status === 'finalized' ? 'FINALIZED' : '',
   };
+}
+
+/** Revision history rows for the paper: versions up to `version`, oldest first (empty if never revised). */
+export function historyFrom(versions, version) {
+  const rows = (versions || [])
+    .filter(v => v.version <= (version || 1))
+    .sort((a, b) => a.version - b.version)
+    .map(v => ({ version: v.version, date: v.created_at, author: v.snapshot?.author_name || '', note: v.note || (v.version === 1 ? 'First version' : '') }));
+  return rows.length > 1 ? rows : [];
 }

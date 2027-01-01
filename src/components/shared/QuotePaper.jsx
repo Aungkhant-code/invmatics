@@ -35,7 +35,7 @@ export default function QuotePaper({ org, q, ds: dsProp }) {
   if (!q) return null;
   const o = org || {};
   const c = q.customer;
-  const cur = baseCurrency();
+  const cur = (q.currency || baseCurrency()).toUpperCase();
   const t = calcTotals(q.lines, q.discountPct, q.vat, q.taxRate);
   const taxName = q.taxLabel || 'VAT';
   const cp = currencyPrefix(cur, q.currencyDisplay);
@@ -133,6 +133,15 @@ export default function QuotePaper({ org, q, ds: dsProp }) {
           <>
             <div className="qc-bar">Terms and Condition:</div>
             <ol className="qc-terms">{q.terms.map((x, i) => <li key={i}>{x}</li>)}</ol>
+          </>
+        )}
+        {ds.show_history && q.history?.length > 1 && (
+          <>
+            <div className="qc-bar">Revision history:</div>
+            <table className="qc-hist">
+              <thead><tr><th>Version</th><th>Date</th><th>By</th><th>Change</th></tr></thead>
+              <tbody>{q.history.map(r => <tr key={r.version}><td>{r.version}</td><td>{day(r.date)}</td><td>{r.author}</td><td>{r.note}</td></tr>)}</tbody>
+            </table>
           </>
         )}
         {q.notes && <div className="qc-note">*** {q.notes}</div>}
